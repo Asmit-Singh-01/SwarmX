@@ -15,8 +15,8 @@ jobs:
       - name: Checkout SwarmXplorer Code
         uses: actions/checkout@v4
         with:
-          token: ${{ secrets.GH_PAT }}
-          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 1
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -35,13 +35,19 @@ jobs:
           cat << 'EOF' > agent_script.py
           import os, glob, json, time, random
           from google import genai
+          from google.genai import types
 
-          repo_files = glob.glob('**/*.py', recursive=True) + glob.glob('**/*.cpp', recursive=True) + glob.glob('**/*.js', recursive=True) + glob.glob('**/*.rs', recursive=True)
-          
+          patterns = ['**/*.py', '**/*.cpp', '**/*.js', '**/*.rs']
+          repo_files = []
+          for pat in patterns:
+              for f in glob.glob(pat, recursive=True):
+                  if f != 'agent_script.py':
+                      repo_files.append(f)
+
           context = ''
           for fname in repo_files[:10]:
               try:
-                  with open(fname, 'r') as f:
+                  with open(fname, 'r', encoding='utf-8', errors='ignore') as f:
                       context += f'--- File: {fname} ---\n' + f.read()[:600] + '\n\n'
               except Exception:
                   pass
@@ -61,12 +67,8 @@ jobs:
 
           Task: {prompt_task}
 
-          Output strictly valid JSON only:
-          {{
-            "filepath": "{target_file if target_file else 'algos/swarm_optimizer.py'}",
-            "code": "full runnable production code",
-            "commit_message": "feat(swarm): autonomous polyglot enhancement"
-          }}
+          Output strictly valid JSON only with keys "filepath", "code", and "commit_message".
+          Default filepath if creating new: "{target_file if target_file else 'algos/swarm_optimizer.py'}".
           """
 
           response = None
@@ -74,14 +76,17 @@ jobs:
               try:
                   response = client.models.generate_content(
                       model='gemini-2.5-flash',
-                      contents=prompt
+                      contents=prompt,
+                      config=types.GenerateContentConfig(
+                          response_mime_type='application/json'
+                      )
                   )
                   break
               except Exception as e:
                   print(f"Attempt {attempt+1} failed: {e}")
                   time.sleep(5)
 
-          if not response:
+          if not response or not response.text:
               print("Gemini API unavailable. Skipping gracefully.")
               exit(0)
 
@@ -93,30 +98,38 @@ jobs:
 
           data = json.loads(text)
 
-          filepath = data.get('filepath', 'algos/swarm_optimizer.py')
-          code = data.get('code', '# Autonomous update')
-          commit_msg = data.get('commit_message', 'feat(swarm): polyglot update')
+          filepath = data.get('filepath', 'algos/swarm_optimizer.py').lstrip('/')
+          code = data.get('code', '# Autonomous update\n')
+          commit_msg = data.get('commit_message', 'feat(swarm): autonomous polyglot enhancement')
 
-          os.makedirs(os.path.dirname(filepath), exist_ok=True)
-          with open(filepath, 'w') as f:
+          parent_dir = os.path.dirname(filepath)
+          if parent_dir:
+              os.makedirs(parent_dir, exist_ok=True)
+
+          with open(filepath, 'w', encoding='utf-8') as f:
               f.write(code)
 
-          with open('commit_msg.txt', 'w') as f:
+          with open('commit_msg.txt', 'w', encoding='utf-8') as f:
               f.write(commit_msg)
           EOF
 
           python agent_script.py
 
       - name: Commit and Push Agent Contributions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git config --global user.name 'Asmit Singh'
-          git config --global user.email 'asmitsingh044@gmail.com'
-          
-          git add .
-          
+          rm -f agent_script.py
           MSG=$(cat commit_msg.txt 2>/dev/null || echo "feat(swarm): autonomous polyglot commit")
-          
-          git commit -m "$MSG" || exit 0
-          
-          git remote set-url origin https://x-access-token:${{ secrets.GH_PAT }}@github.com/${{ github.repository }}.git
-          git push origin main
+          rm -f commit_msg.txt
+
+          git config --global user.name "Asmit Singh"
+          git config --global user.email "asmitsingh044@gmail.com"
+
+          git add .
+          git diff --cached --quiet && echo "No changes to commit." && exit 0
+
+          git commit -m "$MSG"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          git pull --rebase origin main || true
+          git push origin HEAD:main
