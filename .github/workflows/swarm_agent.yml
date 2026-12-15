@@ -2,7 +2,7 @@ name: SwarmXplorer Autonomous Polyglot Engineer Agent
 
 on:
   schedule:
-    - cron: '15 */6 * * *'
+    - cron: '10 */4 * * *' # Har 4 ghante me = 24 hours me 6 baar
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -37,38 +37,49 @@ jobs:
           from google import genai
           from google.genai import types
 
-          patterns = ['**/*.py', '**/*.cpp', '**/*.js', '**/*.rs']
+          api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+          if not api_key:
+              print("ERROR: GEMINI_API_KEY secret is empty or missing.")
+              raise SystemExit(1)
+
+          ignore_dirs = {".git", ".github", "__pycache__", "venv", ".venv", "node_modules"}
+          patterns = ['**/*.py', '**/*.cpp', '**/*.rs', '**/*.yaml', '**/*.yml']
           repo_files = []
           for pat in patterns:
               for f in glob.glob(pat, recursive=True):
-                  if f != 'agent_script.py':
+                  parts = set(f.replace("\\", "/").split("/"))
+                  if f != 'agent_script.py' and not (parts & ignore_dirs):
                       repo_files.append(f)
 
+          repo_files = sorted(set(repo_files))
           context = ''
-          for fname in repo_files[:10]:
+          for fname in repo_files[:8]:
               try:
                   with open(fname, 'r', encoding='utf-8', errors='ignore') as f:
-                      context += f'--- File: {fname} ---\n' + f.read()[:600] + '\n\n'
+                      context += f'--- File: {fname} ---\n' + f.read()[:500] + '\n\n'
               except Exception:
                   pass
 
-          client = genai.Client(api_key=os.environ['GEMINI_API_KEY'])
-          target_file = random.choice(repo_files) if repo_files and random.random() > 0.5 else None
+          client = genai.Client(api_key=api_key)
+          target_file = random.choice(repo_files) if repo_files and random.random() > 0.4 else None
 
           if target_file:
-              prompt_task = f"Refactor and enhance existing file '{target_file}' with new polyglot algorithms, optimizations, or docs."
+              prompt_task = f"Improve or add a clean helper/function/doc to existing file '{target_file}' while keeping all existing functionality intact."
           else:
-              prompt_task = "Create a new production-ready polyglot module, simulation component, or algorithm in algos/, core/, sim/, or web/."
+              prompt_task = "Create a small, self-contained, valid Python module in core/ or algos/ for swarm simulation."
 
           prompt = f"""
-          You are a Senior Polyglot Systems Architect for SwarmXplorer framework.
-          Current repo context:
+          You are a Senior Polyglot Systems Architect for SwarmXplorer.
+          Existing files: {repo_files[:20]}
+
+          Context snippet:
           {context}
 
           Task: {prompt_task}
 
-          Output strictly valid JSON only with keys "filepath", "code", and "commit_message".
-          Default filepath if creating new: "{target_file if target_file else 'algos/swarm_optimizer.py'}".
+          Return ONLY valid JSON with exact keys: "filepath", "code", "commit_message".
+          If editing an existing file, return the COMPLETE updated file content in "code".
+          Use "{target_file if target_file else 'algos/swarm_metrics.py'}" as "filepath" unless creating a new file in core/ or algos/.
           """
 
           response = None
@@ -87,30 +98,38 @@ jobs:
                   time.sleep(5)
 
           if not response or not response.text:
-              print("Gemini API unavailable. Skipping gracefully.")
-              exit(0)
+              print("ERROR: Empty response from Gemini API.")
+              raise SystemExit(1)
 
           text = response.text.strip()
-          if text.startswith('```json'):
-              text = text[7:-3].strip()
-          elif text.startswith('```'):
-              text = text[3:-3].strip()
+          if text.startswith("```json"):
+              text = text[7:]
+          elif text.startswith("```"):
+              text = text[3:]
+          if text.endswith("```"):
+              text = text[:-3]
+          text = text.strip()
 
           data = json.loads(text)
+          filepath = data.get("filepath", "algos/swarm_metrics.py").lstrip("/")
+          code = data.get("code", "")
+          commit_msg = data.get("commit_message", "feat(swarm): autonomous polyglot enhancement")
 
-          filepath = data.get('filepath', 'algos/swarm_optimizer.py').lstrip('/')
-          code = data.get('code', '# Autonomous update\n')
-          commit_msg = data.get('commit_message', 'feat(swarm): autonomous polyglot enhancement')
+          if not code.strip():
+              print("ERROR: Generated code is empty.")
+              raise SystemExit(1)
 
           parent_dir = os.path.dirname(filepath)
           if parent_dir:
               os.makedirs(parent_dir, exist_ok=True)
 
-          with open(filepath, 'w', encoding='utf-8') as f:
-              f.write(code)
+          with open(filepath, "w", encoding="utf-8") as f:
+              f.write(code.rstrip() + "\n")
 
-          with open('commit_msg.txt', 'w', encoding='utf-8') as f:
-              f.write(commit_msg)
+          with open("commit_msg.txt", "w", encoding="utf-8") as f:
+              f.write(commit_msg.strip())
+
+          print(f"Prepared update for: {filepath}")
           EOF
 
           python agent_script.py
@@ -126,10 +145,13 @@ jobs:
           git config --global user.name "Asmit Singh"
           git config --global user.email "asmitsingh044@gmail.com"
 
-          git add .
-          git diff --cached --quiet && echo "No changes to commit." && exit 0
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes detected to commit."
+            exit 0
+          fi
 
           git commit -m "$MSG"
-          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
-          git pull --rebase origin main || true
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@[github.com/$](https://github.com/$){{ github.repository }}.git"
+          git pull --rebase origin main
           git push origin HEAD:main
