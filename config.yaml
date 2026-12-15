@@ -1,25 +1,21 @@
-project:
-  name: "SwarmXplorer"
-  version: "1.0.0-MVP"
-  description: "Enterprise-grade decentralized heterogeneous swarm robotics framework"
+# SwarmXplorer Global Simulation & Navigation Configuration
 
-simulation:
-  grid_width: 25
-  grid_height: 25
-  max_steps: 50
-  sensor_range: 3
+GRID_WIDTH: 100
+GRID_HEIGHT: 100
+RESOLUTION: 0.5
 
-agents:
-  - id: 0
-    capability: "AIR"
-    start_pos: [2, 2]
-  - id: 1
-    capability: "LAND"
-    start_pos: [2, 22]
-  - id: 2
-    capability: "UNDERGROUND"
-    start_pos: [22, 2]
+FREE_SPACE: 0
+OBSTACLE: 100
+UNEXPLORED: -1
 
-logging:
-  log_dir: "logs"
-  save_telemetry: true
+SWARM_SIZE: 10
+COMMUNICATION_RANGE: 15.0
+BATTERY_DRAIN_RATE: 0.05
+BATTERY_RECHARGE_RATE: 0.2
+
+FLOCKING_SEPARATION_DIST: 2.0
+FLOCKING_COHESION_WEIGHT: 1.0
+FLOCKING_SEPARATION_WEIGHT: 1.5
+
+AUCTION_TIMEOUT: 5.0
+MAX_SPEED: 2.0
