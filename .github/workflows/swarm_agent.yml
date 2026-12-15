@@ -146,12 +146,13 @@ jobs:
           git config --global user.email "asmitsingh044@gmail.com"
 
           git add -A
-          if git diff --cached --quiet; then
-            echo "No changes detected to commit."
-            exit 0
+          if ! git diff --cached --quiet; then
+            git commit -m "$MSG"
           fi
 
-          git commit -m "$MSG"
-          git remote set-url origin "https://x-access-token:${GH_TOKEN}@[github.com/$](https://github.com/$){{ github.repository }}.git"
-          git pull --rebase origin main
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git pull --rebase origin main || true
           git push origin HEAD:main
+
+
+          
