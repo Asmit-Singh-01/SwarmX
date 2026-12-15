@@ -2,7 +2,7 @@ name: SwarmXplorer Autonomous Polyglot Engineer Agent
 
 on:
   schedule:
-    - cron: '10 */4 * * *' # Har 4 ghante me = 24 hours me 6 baar
+    - cron: '10 */4 * * *'
   workflow_dispatch:
 
 permissions:
@@ -28,7 +28,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install google-genai
 
-            - name: Run AI Swarm Polyglot Architect Agent
+      - name: Run AI Swarm Polyglot Architect Agent
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
@@ -142,7 +142,6 @@ jobs:
 
           python agent_script.py
 
-
       - name: Commit and Push Agent Contributions
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -159,9 +158,6 @@ jobs:
             git commit -m "$MSG"
           fi
 
-          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@[github.com/$](https://github.com/$){GITHUB_REPOSITORY}.git"
           git pull --rebase origin main || true
           git push origin HEAD:main
-
-
-          
