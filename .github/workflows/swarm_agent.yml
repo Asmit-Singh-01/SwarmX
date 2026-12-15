@@ -143,8 +143,6 @@ jobs:
           python agent_script.py
 
       - name: Commit and Push Agent Contributions
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           rm -f agent_script.py
           MSG=$(cat commit_msg.txt 2>/dev/null || echo "feat(swarm): autonomous polyglot commit")
@@ -158,6 +156,6 @@ jobs:
             git commit -m "$MSG"
           fi
 
-          git remote set-url origin "https://x-access-token:${GH_TOKEN}@[github.com/$](https://github.com/$){GITHUB_REPOSITORY}.git"
           git pull --rebase origin main || true
           git push origin HEAD:main
+
