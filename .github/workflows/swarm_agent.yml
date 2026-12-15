@@ -28,7 +28,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install google-genai
 
-      - name: Run AI Swarm Polyglot Architect Agent
+            - name: Run AI Swarm Polyglot Architect Agent
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
@@ -83,6 +83,7 @@ jobs:
           """
 
           response = None
+          transient_unavailable = False
           for attempt in range(3):
               try:
                   response = client.models.generate_content(
@@ -94,10 +95,17 @@ jobs:
                   )
                   break
               except Exception as e:
-                  print(f"Attempt {attempt+1} failed: {e}")
-                  time.sleep(5)
+                  err_str = str(e)
+                  print(f"Attempt {attempt+1} failed: {err_str}")
+                  if "503" in err_str or "UNAVAILABLE" in err_str:
+                      transient_unavailable = True
+                  if attempt < 2:
+                      time.sleep(10 * (attempt + 1))
 
           if not response or not response.text:
+              if transient_unavailable:
+                  print("Gemini API temporarily unavailable (503). Skipping gracefully.")
+                  raise SystemExit(0)
               print("ERROR: Empty response from Gemini API.")
               raise SystemExit(1)
 
@@ -133,6 +141,7 @@ jobs:
           EOF
 
           python agent_script.py
+
 
       - name: Commit and Push Agent Contributions
         env:
