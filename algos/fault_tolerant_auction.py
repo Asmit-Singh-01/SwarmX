@@ -13,19 +13,19 @@ class FaultTolerantAuctionManager:
         """
         reclaimed_frontiers = list(unassigned_frontiers)
         
-        # Strip tasks assigned to dead agents
-        updated_allocations = {}
-        for agent_id, target in active_allocations.items():
-            if agent_id in failed_agent_ids:
-                reclaimed_frontiers.append(target)
-            else:
-                updated_allocations[agent_id] = target
-                
-        # Re-run market auction for online agents with reclaimed tasks
-        online_agents = [a for a in active_agents if a.agent_id not in failed_agent_ids]
+        # Identify and reclaim tasks assigned to failed agents
+        for agent_id in failed_agent_ids:
+            if agent_id in active_allocations:
+                frontier = active_allocations.pop(agent_id)
+                if frontier is not None:
+                    reclaimed_frontiers.append(frontier)
+                    
+        # Filter active agents to exclude failed ones
+        healthy_agents = [agent for agent in active_agents if agent.agent_id not in failed_agent_ids]
         
-        if online_agents and reclaimed_frontiers:
-            new_allocations = MarketAuction.run_auction(online_agents, reclaimed_frontiers)
-            updated_allocations.update(new_allocations)
+        # Re-run auction for reclaimed and unassigned frontiers using MarketAuction
+        if reclaimed_frontiers and healthy_agents:
+            new_allocations = MarketAuction.run_auction(healthy_agents, reclaimed_frontiers)
+            active_allocations.update(new_allocations)
             
-        return updated_allocations
+        return active_allocations
