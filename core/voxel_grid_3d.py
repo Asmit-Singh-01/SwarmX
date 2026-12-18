@@ -1,32 +1,44 @@
 import numpy as np
+from config import OBSTACLE, FREE_SPACE, UNEXPLORED
 
 class VoxelGrid3D:
     """
-    3D Volumetric Voxel Grid mapping engine for aerial drones and 3D terrain rovers,
-    replacing traditional 2D occupancy grids with (X, Y, Z) spatial representation.
+    3D Voxel Grid mapping for spatial swarm navigation, aerial elevation profiling, 
+    and volumetric obstacle avoidance.
     """
-    def __init__(self, width=20, height=20, depth=5, resolution=1.0):
+    def __init__(self, width=50, height=50, depth=10, resolution=1.0):
         self.width = width
         self.height = height
         self.depth = depth
         self.resolution = resolution
-        
-        # 3D Matrix: 0 = Unexplored, 1 = Free, 2 = Obstacle/Solid
-        self.voxel_map = np.zeros((depth, height, width), dtype=int)
+        # Initialize grid with UNEXPLORED state
+        self.grid = np.full((depth, height, width), UNEXPLORED, dtype=np.int8)
 
-    def update_voxel(self, x, y, z, state):
-        """Updates a specific 3D coordinate state in the volumetric space."""
-        if 0 <= x < self.width and 0 <= y < self.height and 0 <= z < self.depth:
-            self.voxel_map[z, y, x] = state
+    def world_to_voxel(self, pos):
+        """Converts continuous 3D world coordinates to discrete voxel indices."""
+        x = int(np.floor(pos[0] / self.resolution))
+        y = int(np.floor(pos[1] / self.resolution))
+        z = int(np.floor(pos[2] / self.resolution)) if len(pos) > 2 else 0
+        return (x, y, z)
 
-    def get_local_volume(self, center_pos, radius=2):
-        """Extracts a local 3D sub-volume around a robot's 3D coordinate."""
-        cx, cy, cz = center_pos
-        z_min = max(0, cz - radius)
-        z_max = min(self.depth, cz + radius + 1)
-        y_min = max(0, cy - radius)
-        y_max = min(self.height, cy + radius + 1)
-        x_min = max(0, cx - radius)
-        x_max = min(self.width, cx + radius + 1)
-        
-        return self.voxel_map[z_min:z_max, y_min:y_max, x_min:x_max]
+    def voxel_to_world(self, voxel):
+        """Converts discrete voxel indices to continuous 3D world coordinates."""
+        x = (voxel[0] + 0.5) * self.resolution
+        y = (voxel[1] + 0.5) * self.resolution
+        z = (voxel[2] + 0.5) * self.resolution if len(voxel) > 2 else 0.0
+        return np.array([x, y, z], dtype=float)
+
+    def is_within_bounds(self, voxel):
+        x, y, z = voxel
+        return (0 <= x < self.width) and (0 <= y < self.height) and (0 <= z < self.depth)
+
+    def set_voxel(self, voxel, state):
+        """Sets the occupancy state of a specific voxel."""
+        if self.is_within_bounds(voxel):
+            self.grid[voxel[2], voxel[1], voxel[0]] = state
+
+    def get_voxel(self, voxel):
+        """Retrieves the occupancy state of a specific voxel."""
+        if self.is_within_bounds(voxel):
+            return self.grid[voxel[2], voxel[1], voxel[0]]
+        return None
