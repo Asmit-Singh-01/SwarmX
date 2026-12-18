@@ -10,22 +10,38 @@ class FaultTolerantAuctionManager:
         """
         Reclaims frontiers assigned to dead nodes and redistributes them 
         to active healthy swarm agents.
-        """
-        reclaimed_frontiers = list(unassigned_frontiers)
         
-        # Identify and reclaim tasks assigned to failed agents
-        for agent_id in failed_agent_ids:
-            if agent_id in active_allocations:
-                frontier = active_allocations.pop(agent_id)
+        Parameters:
+            active_allocations (dict): Mapping of agent_id -> assigned frontier.
+            active_agents (list): List of currently active/healthy agent instances.
+            failed_agent_ids (list): List or set of failed agent identifiers.
+            unassigned_frontiers (list): List of currently unassigned frontier coordinates.
+            
+        Returns:
+            dict: Updated task allocations after re-auctioning.
+        """
+        reclaimed_frontiers = []
+        updated_allocations = {}
+
+        # Filter existing allocations and collect tasks from failed agents
+        for agent_id, frontier in active_allocations.items():
+            if agent_id in failed_agent_ids:
                 if frontier is not None:
                     reclaimed_frontiers.append(frontier)
-                    
-        # Filter active agents to exclude failed ones
-        healthy_agents = [agent for agent in active_agents if agent.agent_id not in failed_agent_ids]
+            else:
+                updated_allocations[agent_id] = frontier
+
+        # Combine reclaimed frontiers with any existing unassigned frontiers
+        total_unassigned = list(unassigned_frontiers) + reclaimed_frontiers
+
+        if not total_unassigned or not active_agents:
+            return updated_allocations
+
+        # Run market auction to redistribute reclaimed and unassigned tasks
+        new_allocations = MarketAuction.run_auction(active_agents, total_unassigned)
         
-        # Re-run auction for reclaimed and unassigned frontiers using MarketAuction
-        if reclaimed_frontiers and healthy_agents:
-            new_allocations = MarketAuction.run_auction(healthy_agents, reclaimed_frontiers)
-            active_allocations.update(new_allocations)
-            
-        return active_allocations
+        # Merge newly assigned tasks with unaffected allocations
+        for agent_id, frontier in new_allocations.items():
+            updated_allocations[agent_id] = frontier
+
+        return updated_allocations
