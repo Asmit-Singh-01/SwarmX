@@ -3,32 +3,22 @@ version: '3.8'
 services:
   swarm_coordinator:
     build: .
-    container_name: swarm_coordinator_node
+    container_name: swarmxplorer_coordinator
     environment:
-      - AGENT_ID=0
-      - NODE_ROLE=coordinator
-    networks:
-      - swarm_mesh_net
+      - PYTHONUNBUFFERED=1
+      - SWARM_MODE=coordinator
+    volumes:
+      - .:/app
+    command: python core/analytics.py
+    restart: unless-stopped
 
-  swarm_agent_1:
+  swarm_agent:
     build: .
-    container_name: swarm_agent_node_1
+    container_name: swarmxplorer_agent
     environment:
-      - AGENT_ID=1
-      - NODE_ROLE=worker
-    networks:
-      - swarm_mesh_net
-
-  swarm_agent_2:
-    build: .
-    container_name: swarm_agent_node_2
-    environment:
-      - AGENT_ID=2
-      - NODE_ROLE=worker
-    networks:
-      - swarm_mesh_net
-
-networks:
-  swarm_mesh_net:
-    driver: bridge
-
+      - PYTHONUNBUFFERED=1
+      - SWARM_MODE=agent
+    volumes:
+      - .:/app
+    command: python core/environment.py
+    restart: unless-stopped
