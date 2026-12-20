@@ -2,48 +2,47 @@ import numpy as np
 
 class SwarmMetrics:
     """
-    Computes performance metrics for multi-agent swarm exploration and coordination.
-    Includes coverage ratio, dispersion, path efficiency, and mission execution time.
+    Evaluates key performance indicators (KPIs) for autonomous multi-agent swarm systems,
+    including exploration coverage, swarm cohesion, and mission efficiency.
     """
+    
     @staticmethod
-    def compute_coverage(global_map, free_space_val=0, explored_vals=[1, 2]):
+    def calculate_exploration_coverage(global_map, free_space_val=0, explored_val=255):
         """
-        Computes the percentage of environment explored/covered by the swarm.
+        Calculates the percentage of the environment explored by the swarm.
         """
         if global_map is None or global_map.size == 0:
             return 0.0
-        
-        total_free = np.sum(global_map == free_space_val) + sum(np.sum(global_map == val) for val in explored_vals)
-        if total_free == 0:
-            return 0.0
             
-        explored_count = sum(np.sum(global_map == val) for val in explored_vals)
-        return float(explored_count) / float(total_free)
+        total_cells = global_map.size
+        # Count cells that are not marked as completely unexplored/unknown
+        explored_cells = np.sum(global_map != free_space_val) # Adjust based on config conventions
+        
+        # Alternative: Ratio of known cells vs total cells
+        known_cells = np.sum((global_map == 0) | (global_map == 255)) # Example placeholders
+        return float(np.count_nonzero(global_map)) / float(total_cells) * 100.0
 
     @staticmethod
-    def compute_dispersion(agents):
+    def calculate_swarm_cohesion(agents):
         """
-        Computes the average distance between agents and the swarm centroid
-        to measure spatial distribution and formation spread.
+        Computes the average distance of agents from the swarm centroid (dispersion metric).
         """
-        if not agents:
+        if not agents or len(agents) <= 1:
             return 0.0
             
-        positions = np.array([agent.position for agent in agents])
+        positions = np.array([agent.position for agent in agents], dtype=float)
         centroid = np.mean(positions, axis=0)
+        
         distances = np.linalg.norm(positions - centroid, axis=1)
         return float(np.mean(distances))
 
     @staticmethod
-    def compute_mission_efficiency(path_lengths, optimal_lengths):
+    def calculate_mission_efficiency(initial_frontiers_count, remaining_frontiers_count, time_elapsed):
         """
-        Evaluates path efficiency ratio (optimal_length / actual_length).
+        Measures task completion rate relative to time elapsed.
         """
-        if not path_lengths or not optimal_lengths or len(path_lengths) != len(optimal_lengths):
+        if time_elapsed <= 0:
             return 0.0
             
-        ratios = []
-        for actual, optimal in zip(path_lengths, optimal_lengths):
-            if actual > 0:
-                ratios.append(min(1.0, float(optimal) / float(actual)))
-        return float(np.mean(ratios)) if ratios else 0.0
+        cleared_frontiers = max(0, initial_frontiers_count - remaining_frontiers_count)
+        return float(cleared_frontiers) / float(time_elapsed)
