@@ -1,21 +1,8 @@
-# SwarmXplorer Global Simulation & Navigation Configuration
-
-GRID_WIDTH: 100
-GRID_HEIGHT: 100
-RESOLUTION: 0.5
-
-FREE_SPACE: 0
-OBSTACLE: 100
-UNEXPLORED: -1
-
-SWARM_SIZE: 10
-COMMUNICATION_RANGE: 15.0
-BATTERY_DRAIN_RATE: 0.05
-BATTERY_RECHARGE_RATE: 0.2
-
-FLOCKING_SEPARATION_DIST: 2.0
-FLOCKING_COHESION_WEIGHT: 1.0
-FLOCKING_SEPARATION_WEIGHT: 1.5
-
-AUCTION_TIMEOUT: 5.0
-MAX_SPEED: 2.0
+# SwarmXplorer Global Configuration
+grid_width: 100
+grid_height: 100
+free_space: 0
+unexplored: 1
+obstacle: 2
+separation_distance: 2.0
+battery_capacity: 100.0
