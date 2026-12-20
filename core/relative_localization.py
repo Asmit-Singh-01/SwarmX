@@ -1,26 +1,58 @@
 import numpy as np
 
-class RelativeLocalizationEngine:
+class RelativeLocalization:
     """
-    Simulates Ultra-Wideband (UWB) inter-agent ranging and relative localization 
-    for GPS-denied multi-robot swarm positioning.
+    Provides relative localization and inter-agent relative state estimation
+    for decentralized swarm cooperation without absolute global positioning.
     """
+    
     @staticmethod
-    def compute_pairwise_distances(agent_positions):
-        """Computes Euclidean distance matrix between all active swarm agents with UWB noise."""
-        n = len(agent_positions)
-        distances = np.zeros((n, n))
+    def estimate_relative_pose(observer_agent, target_agent, noise_std=0.05):
+        """
+        Computes the estimated relative position and bearing of a target agent
+        from the perspective of an observer agent, incorporating Gaussian sensor noise.
         
-        for i in range(n):
-            for j in range(n):
-                if i != j:
-                    pos_i = np.array(agent_positions[i])
-                    pos_j = np.array(agent_positions[j])
-                    true_dist = np.linalg.norm(pos_i - pos_j)
-                    
-                    # Inject realistic UWB sensor ranging noise (~2cm deviation)
-                    noisy_dist = true_dist + np.random.normal(0, 0.02)
-                    distances[i, j] = max(0.0, noisy_dist)
-                    
-        return distances
-      
+        Args:
+            observer_agent: Agent instance acting as the observer.
+            target_agent: Agent instance whose state is being observed.
+            noise_std (float): Standard deviation of the relative measurement noise.
+            
+        Returns:
+            dict: Contains 'relative_position' (numpy array) and 'distance' (float).
+        """
+        pos_observer = np.array(observer_agent.position, dtype=float)
+        pos_target = np.array(target_agent.position, dtype=float)
+        
+        true_relative_pos = pos_target - pos_observer
+        
+        # Add synthetic observation noise
+        noise = np.random.normal(0.0, noise_std, size=true_relative_pos.shape)
+        estimated_relative_pos = true_relative_pos + noise
+        
+        distance = float(np.linalg.norm(estimated_relative_pos))
+        
+        return {
+            "relative_position": estimated_relative_pos,
+            "distance": distance,
+            "bearing": float(np.arctan2(estimated_relative_pos[1], estimated_relative_pos[0]))
+        }
+
+    @staticmethod
+    def aggregate_swarm_positions(reference_agent, peer_agents):
+        """
+        Aggregates relative positions of all reachable peer agents relative to a reference agent.
+        
+        Args:
+            reference_agent: The local agent gathering situational awareness.
+            peer_agents: List of other active agents in the swarm.
+            
+        Returns:
+            dict: Mapping of peer agent IDs to their estimated relative states.
+        """
+        relative_map = {}
+        for peer in peer_agents:
+            if peer.agent_id == reference_agent.agent_id:
+                continue
+            relative_map[peer.agent_id] = RelativeLocalization.estimate_relative_pose(reference_agent, peer)
+            
+        return relative_map
