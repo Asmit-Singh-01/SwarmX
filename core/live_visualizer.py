@@ -1,50 +1,35 @@
-import os
-import time
 import numpy as np
+import matplotlib.pyplot as plt
+from config import GRID_WIDTH, GRID_HEIGHT, FREE_SPACE, OBSTACLE, UNEXPLORED
 
 class LiveVisualizer:
     """
-    Renders a high-tech sci-fi command center HUD for swarm live execution.
-    Designed for generating stunning demo recordings and GIFs for cold emails.
+    Real-time visualization engine for SwarmXplorer, rendering environment grids,
+    swarm trajectories, agent states, and frontiers dynamically using matplotlib.
     """
-    @staticmethod
-    def render_frame(step, agents, grid, coverage):
-        # Clear terminal screen for smooth frame-by-frame animation
-        os.system('cls' if os.name == 'nt' else 'clear')
-        
-        print("╔══════════════════════════════════════════════════════╗")
-        print(f"║ 🤖 SWARMXPLORER LIVE COMMAND HUD   [STEP: {step:03d}]       ║")
-        print(f"║ 📊 Global Coverage: {coverage:05.2f}%       | Active Swarm: {len(agents)} ║")
-        print("╚══════════════════════════════════════════════════════╝")
-        
-        h, w = grid.shape
-        display_grid = grid.copy()
-        
-        # Place agents on preview grid
-        for agent in agents:
-            ax, ay = int(agent.position[0]), int(agent.position[1])
-            if 0 <= ax < w and 0 <= ay < h:
-                display_grid[ay, ax] = 99  # Agent marker ID
-                
-        # Render map window (clipped to 15x25 for clean terminal fit)
-        print("  Terrain Map & Agent Telemetry:")
-        for y in range(min(h, 15)):
-            row_str = "  "
-            for x in range(min(w, 20)):
-                val = display_grid[y, x]
-                if val == 99:
-                    row_str += "🛸"  # Drone / Agent
-                elif val > 0:
-                    row_str += "🧱"  # Obstacle / Wall
-                else:
-                    row_str += "⬛"  # Unexplored / Free space
-            print(row_str)
-            
-        print("------------------------------------------------------")
-        print(" Active Agent Status Telemetry:")
-        for agent in agents:
-            cap = getattr(agent, 'capability', 'GEN')
-            pos = agent.position
-            dist = agent.total_distance_traveled
-            print(f"  > Agent [{agent.agent_id}] ({cap}) -> Pos:({pos[0]:02d},{pos[1]:02d}) | Dist: {dist:03d}m")
-        print("======================================================")
+    def __init__(self, environment):
+        self.env = environment
+        plt.ion()
+        self.fig, self.ax = plt.subplots(figsize=(8, 8))
+        self.im = None
+        self.agent_scatter = None
+
+    def update(self, agents):
+        """
+        Updates the live plot with the current environment map and agent positions.
+        """
+        grid = self.env.grid
+        if self.im is None:
+            self.im = self.ax.imshow(grid, cmap='viridis', origin='lower')
+            self.ax.set_title("SwarmXplorer Decentralized Mission Control")
+            self.agent_scatter = self.ax.scatter([], [], c='red', s=40, label='Agents')
+            self.ax.legend(loc='upper right')
+        else:
+            self.im.set_data(grid)
+
+        if agents:
+            positions = np.array([agent.position for agent in agents])
+            self.agent_scatter.offsets = positions
+
+        self.fig.canvas.draw_idle()
+        self.fig.canvas.flush_events()
