@@ -1,71 +1,57 @@
 import numpy as np
-from config import GRID_WIDTH, GRID_HEIGHT, UNEXPLORED, FREE_SPACE, OBSTACLE
-from algos.a_star_planner import AStarPlanner
-from algos.flocking import FlockingController
+from core.behavior_states import BehaviorState
 
 class RobotAgent:
-    def __init__(self, agent_id, start_x, start_y, sensor_range=3, capability="GENERAL"):
+    """
+    Represents an individual autonomous robot agent within the SwarmXplorer framework.
+    Manages position, velocity, battery state, communication range, sensor models,
+    and behavioral execution states.
+    """
+    def __init__(self, agent_id, position, capabilities=None, max_battery=100.0):
         self.agent_id = agent_id
-        self.position = np.array([start_x, start_y], dtype=int)
-        self.sensor_range = sensor_range
-        self.capability = capability  # e.g., 'AIR', 'LAND', 'UNDERGROUND', 'UNDERWATER', 'GENERAL'
-        self.current_target = None
-        self.total_distance_traveled = 0
-        
-        self.local_map = np.full((GRID_HEIGHT, GRID_WIDTH), UNEXPLORED, dtype=int)
+        self.position = np.array(position, dtype=float)
+        self.velocity = np.zeros(2, dtype=float)
+        self.capabilities = capabilities or ["exploration", "mapping"]
+        self.battery = max_battery
+        self.max_battery = max_battery
+        self.state = BehaviorState.EXPLORING
+        self.current_goal = None
+        self.path = []
 
-    def scan_and_update_map(self, env_grid):
-        cx, cy = self.position
-        r = self.sensor_range
+    def update_position(self, new_position):
+        """
+        Updates the physical 2D coordinates of the agent.
+        """
+        self.position = np.array(new_position, dtype=float)
 
-        for dy in range(-r, r + 1):
-            for dx in range(-r, r + 1):
-                target_x, target_y = cx + dx, cy + dy
+    def set_velocity(self, velocity):
+        """
+        Sets the current linear velocity vector of the agent.
+        """
+        self.velocity = np.array(velocity, dtype=float)
 
-                if 0 <= target_x < GRID_WIDTH and 0 <= target_y < GRID_HEIGHT:
-                    steps = max(abs(dx), abs(dy))
-                    if steps == 0:
-                        self.local_map[cy, cx] = FREE_SPACE
-                        continue
+    def consume_battery(self, amount):
+        """
+        Decreases the agent's battery level by a specified consumption amount,
+        flooring at 0.0.
+        """
+        self.battery = max(0.0, self.battery - amount)
 
-                    for step in range(1, steps + 1):
-                        curr_x = int(round(cx + (dx * step / steps)))
-                        curr_y = int(round(cy + (dy * step / steps)))
+    def is_active(self):
+        """
+        Determines whether the agent has operational battery and is not failed.
+        """
+        return self.battery > 0.0 and self.state != BehaviorState.FAILED
 
-                        if 0 <= curr_x < GRID_WIDTH and 0 <= curr_y < GRID_HEIGHT:
-                            cell_val = env_grid[curr_y, curr_x]
-                            self.local_map[curr_y, curr_x] = cell_val
-                            if cell_val == OBSTACLE:
-                                break
-
-    def step(self, env_grid, all_agents, assigned_target=None):
-        self.scan_and_update_map(env_grid)
-
-        if assigned_target is not None:
-            self.current_target = tuple(assigned_target)
-            path = AStarPlanner.plan_path(self.local_map, self.position, self.current_target)
-            
-            if len(path) > 1:
-                next_spot = np.array(path[1])
-                
-                flock_vector = FlockingController.compute_flocking_vector(self, all_agents)
-                adjusted_spot = next_spot + flock_vector
-                
-                ax, ay = np.clip(adjusted_spot, [0, 0], [GRID_WIDTH - 1, GRID_HEIGHT - 1])
-                if self.local_map[ay, ax] != OBSTACLE:
-                    next_spot = np.array([ax, ay])
-
-                dx = abs(next_spot[0] - self.position[0])
-                dy = abs(next_spot[1] - self.position[1])
-                self.total_distance_traveled += (dx + dy)
-                self.position = next_spot
-        else:
-            self.current_target = None
-
-        self.scan_and_update_map(env_grid)
-        return self.current_target
-
-    def get_explored_percentage(self):
-        explored_cells = np.sum(self.local_map != UNEXPLORED)
-        total_cells = GRID_WIDTH * GRID_HEIGHT
-        return (explored_cells / total_cells) * 100
+    def to_dict(self):
+        """
+        Serializes agent state into a dictionary for telemetry and monitoring.
+        """
+        return {
+            "agent_id": self.agent_id,
+            "position": self.position.tolist(),
+            "velocity": self.velocity.tolist(),
+            "battery": self.battery,
+            "state": self.state.name if hasattr(self.state, "name") else str(self.state),
+            "capabilities": self.capabilities
+        }
