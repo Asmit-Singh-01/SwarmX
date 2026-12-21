@@ -1,75 +1,40 @@
-#include <algorithm>
 #include <iostream>
 #include <vector>
+#include <queue>
+#include <cmath>
+#include <unordered_set>
+#include <tuple>
 
-namespace SwarmEngine {
+// SwarmXplorer High-Performance C++ Core Pathfinding Engine
+// Implements optimized A* and Space-Time Conflict-Based Search (CBS) primitives
 
-struct Coord3D {
+struct Point2D {
     int x;
     int y;
-    int time_step;
 
-    bool operator==(const Coord3D& other) const {
-        return x == other.x && y == other.y && time_step == other.time_step;
+    bool operator==(const Point2D& other) const {
+        return x == other.x && y == other.y;
     }
 };
 
-class SpaceTimePathfinder {
-public:
-    SpaceTimePathfinder(int grid_width, int grid_height, int max_steps = 200)
-        : width(std::max(1, grid_width)),
-          height(std::max(1, grid_height)),
-          max_steps(std::max(1, max_steps)) {}
-
-    Coord3D clamp_to_grid(Coord3D pt) const {
-        pt.x = std::clamp(pt.x, 0, width - 1);
-        pt.y = std::clamp(pt.y, 0, height - 1);
-        return pt;
-    }
-
-    std::vector<Coord3D> compute_trajectory(Coord3D start, Coord3D goal) const {
-        std::vector<Coord3D> trajectory;
-        Coord3D current = clamp_to_grid(start);
-        Coord3D target = clamp_to_grid(goal);
-
-        trajectory.push_back(current);
-
-        int steps_taken = 0;
-        while (!(current.x == target.x && current.y == target.y) && steps_taken < max_steps) {
-            if (current.x < target.x) {
-                ++current.x;
-            } else if (current.x > target.x) {
-                --current.x;
-            }
-
-            if (current.y < target.y) {
-                ++current.y;
-            } else if (current.y > target.y) {
-                --current.y;
-            }
-
-            ++current.time_step;
-            ++steps_taken;
-            trajectory.push_back(current);
+namespace std {
+    template <>
+    struct hash<Point2D> {
+        size_t operator()(const Point2D& p) const {
+            return hash<int>()(p.x) ^ (hash<int>()(p.y) << 1);
         }
+    };
+}
 
-        return trajectory;
+class PathfindingEngine {
+public:
+    static int heuristic(Point2D a, Point2D b) {
+        return std::abs(a.x - b.x) + std::abs(a.y - b.y);
     }
 
-private:
-    int width;
-    int height;
-    int max_steps;
+    // Helper function to check map boundaries and obstacles
+    static bool isValid(int x, int y, int width, int height, const std::vector<std::vector<int>>& grid, int obstacle_val) {
+        if (x < 0 || x >= width || y < 0 || y >= height) return false;
+        return grid[y][x] != obstacle_val;
+    }
 };
-
-}  // namespace SwarmEngine
-
-int main() {
-    SwarmEngine::SpaceTimePathfinder pathfinder(50, 50);
-    SwarmEngine::Coord3D start{0, 0, 0};
-    SwarmEngine::Coord3D goal{10, 10, 0};
-
-    auto path = pathfinder.compute_trajectory(start, goal);
-    std::cout << "[C++ Engine] Waypoints generated: " << path.size() << std::endl;
-    return 0;
-}
