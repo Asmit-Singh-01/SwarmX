@@ -2,47 +2,39 @@ import numpy as np
 
 class SwarmMetrics:
     """
-    Evaluates key performance indicators (KPIs) for autonomous multi-agent swarm systems,
-    including exploration coverage, swarm cohesion, and mission efficiency.
+    Evaluates key performance indicators (KPIs) for multi-agent swarm exploration and navigation.
     """
-    
     @staticmethod
-    def calculate_exploration_coverage(global_map, free_space_val=0, explored_val=255):
+    def calculate_exploration_ratio(global_map, free_space_val=0, unexplored_val=-1):
         """
-        Calculates the percentage of the environment explored by the swarm.
+        Computes the ratio of explored space relative to total known space.
         """
-        if global_map is None or global_map.size == 0:
+        total_cells = global_map.size
+        if total_cells == 0:
             return 0.0
             
-        total_cells = global_map.size
-        # Count cells that are not marked as completely unexplored/unknown
-        explored_cells = np.sum(global_map != free_space_val) # Adjust based on config conventions
-        
-        # Alternative: Ratio of known cells vs total cells
-        known_cells = np.sum((global_map == 0) | (global_map == 255)) # Example placeholders
-        return float(np.count_nonzero(global_map)) / float(total_cells) * 100.0
+        unexplored_count = np.sum(global_map == unexplored_val)
+        explored_count = total_cells - unexplored_count
+        return float(explored_count) / float(total_cells)
 
     @staticmethod
-    def calculate_swarm_cohesion(agents):
+    def calculate_dispersion(agents):
         """
-        Computes the average distance of agents from the swarm centroid (dispersion metric).
+        Computes the average pairwise distance or spatial variance of the swarm.
         """
-        if not agents or len(agents) <= 1:
+        if not agents or len(agents) < 2:
             return 0.0
             
-        positions = np.array([agent.position for agent in agents], dtype=float)
+        positions = np.array([agent.position for agent in agents])
         centroid = np.mean(positions, axis=0)
-        
         distances = np.linalg.norm(positions - centroid, axis=1)
         return float(np.mean(distances))
 
     @staticmethod
-    def calculate_mission_efficiency(initial_frontiers_count, remaining_frontiers_count, time_elapsed):
+    def calculate_path_efficiency(actual_path_length, optimal_straight_line):
         """
-        Measures task completion rate relative to time elapsed.
+        Computes path efficiency ratio (optimal / actual).
         """
-        if time_elapsed <= 0:
-            return 0.0
-            
-        cleared_frontiers = max(0, initial_frontiers_count - remaining_frontiers_count)
-        return float(cleared_frontiers) / float(time_elapsed)
+        if actual_path_length <= 0:
+            return 1.0
+        return float(optimal_straight_line) / float(actual_path_length)
