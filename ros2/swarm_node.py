@@ -1,34 +1,43 @@
 import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Twist
-from nav_msgs.msg import OccupancyGrid
+from nav_msgs.msg import Odometry
 
-class SwarmROS2Node(Node):
+class SwarmNode(Node):
     """
-    Official ROS 2 Node wrapper for SwarmXplorer autonomous agents,
-    communicating via standard /cmd_vel and /map topics.
+    ROS2 Node integration for SwarmXplorer agents, bridging decentralized
+    algorithmic controllers with hardware/simulation communication interfaces.
     """
     def __init__(self, agent_id):
-        super().__init__(f'swarm_agent_node_{agent_id}')
+        super().__init__(f'swarm_node_{agent_id}')
         self.agent_id = agent_id
-        
-        # Publishers for velocity commands and telemetry maps
-        self.cmd_publisher = self.create_publisher(Twist, f'/agent_{agent_id}/cmd_vel', 10)
-        self.map_publisher = self.create_publisher(OccupancyGrid, f'/agent_{agent_id}/map', 10)
-        
-        self.get_logger().info(f"[ROS2] Swarm Agent Node {agent_id} successfully initialized & online.")
+        self.publisher = self.create_publisher(Twist, f'/agent_{agent_id}/cmd_vel', 10)
+        self.subscription = self.create_subscription(
+            Odometry,
+            f'/agent_{agent_id}/odom',
+            self.odom_callback,
+            10
+        )
+        self.current_position = None
 
-    def publish_velocity(self, linear_x, angular_z):
+    def odom_callback(self, msg):
+        self.current_position = (
+            msg.pose.pose.position.x,
+            msg.pose.pose.position.y
+        )
+
+    def publish_velocity(self, linear, angular):
         twist = Twist()
-        twist.linear.x = float(linear_x)
-        twist.angular.z = float(angular_z)
-        self.cmd_publisher.publish(twist)
+        twist.linear.x = float(linear)
+        twist.angular.z = float(angular)
+        self.publisher.publish(twist)
 
-    def publish_local_map(self, local_map_matrix):
-        msg = OccupancyGrid()
-        msg.header.frame_id = f"agent_{self.agent_id}_link"
-        msg.info.width = local_map_matrix.shape[1]
-        msg.info.height = local_map_matrix.shape[0]
-        msg.info.resolution = 1.0
-        msg.data = local_map_matrix.flatten().tolist()
-        self.map_publisher.publish(msg)
+def main(args=None):
+    rclpy.init(args=args)
+    node = SwarmNode(agent_id=1)
+    rclpy.spin(node)
+    node.destroy_node()
+    rclpy.shutdown()
+
+if __name__ == '__main__':
+    main()
