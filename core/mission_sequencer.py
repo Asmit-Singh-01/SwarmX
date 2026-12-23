@@ -2,27 +2,31 @@ import logging
 
 class MissionSequencer:
     """
-    Orchestrates high-level swarm mission states and lifecycle transitions
-    (e.g., Initialization, Exploration, Replenishment/Rendezvous, Debrief).
+    Orchestrates high-level mission phases for the swarm system,
+    transitions between exploration, auction, fault tolerance, and return-to-base states.
     """
-    def __init__(self, swarm_controller):
+    def __init__(self, swarm_manager):
         self.logger = logging.getLogger(self.__class__.__name__)
-        self.swarm_controller = swarm_controller
-        self.current_state = "INIT"
+        self.swarm_manager = swarm_manager
+        self.current_state = "IDLE"
 
     def transition_to(self, new_state):
         """
-        Transitions the swarm mission state machine to a new phase safely.
+        Safely transitions the mission sequencer to a new operational state.
         """
         if self.current_state != new_state:
             self.logger.info(f"Mission state transition: {self.current_state} -> {new_state}")
             self.current_state = new_state
 
-    def evaluate_mission_progress(self, metrics):
+    def step(self):
         """
-        Evaluates real-time swarm metrics to dictate automated state switches.
+        Executes one tick of the mission sequencing finite state machine.
         """
-        if self.current_state == "EXPLORATION" and metrics.get("exploration_ratio", 0.0) >= 0.98:
-            self.transition_to("RETURN_TO_BASE")
-        elif self.current_state == "INIT" and metrics.get("system_ready", False):
-            self.transition_to("EXPLORATION")
+        if self.current_state == "IDLE":
+            pass
+        elif self.current_state == "EXPLORING":
+            pass
+        elif self.current_state == "RETURNING":
+            pass
+        else:
+            self.logger.warning(f"Unknown mission state encountered: {self.current_state}")
