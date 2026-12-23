@@ -1,36 +1,28 @@
+import logging
+
 class MissionSequencer:
     """
-    Manages high-level mission lifecycle states, phase transitions, 
-    and safety triggers for autonomous swarm agents during field execution.
+    Orchestrates high-level swarm mission states and lifecycle transitions
+    (e.g., Initialization, Exploration, Replenishment/Rendezvous, Debrief).
     """
-    STATES = ["INIT", "DEPLOYING", "EXPLORING", "RETURNING_TO_BASE", "COMPLETED"]
-
-    def __init__(self, agent_id):
-        self.agent_id = agent_id
+    def __init__(self, swarm_controller):
+        self.logger = logging.getLogger(self.__class__.__name__)
+        self.swarm_controller = swarm_controller
         self.current_state = "INIT"
-        self.milestones_reached = 0
 
-    def update_state(self, battery_pct, coverage_pct, target_reached=False):
-        """Evaluates operational metrics and executes safe state transitions."""
-        # Critical safety override: Low battery forces RTB immediately
-        if battery_pct <= 20.0:
-            self.current_state = "RETURNING_TO_BASE"
-            return self.current_state
+    def transition_to(self, new_state):
+        """
+        Transitions the swarm mission state machine to a new phase safely.
+        """
+        if self.current_state != new_state:
+            self.logger.info(f"Mission state transition: {self.current_state} -> {new_state}")
+            self.current_state = new_state
 
-        if self.current_state == "INIT":
-            self.current_state = "DEPLOYING"
-        elif self.current_state == "DEPLOYING" and target_reached:
-            self.current_state = "EXPLORING"
-        elif self.current_state == "EXPLORING" and coverage_pct >= 95.0:
-            self.current_state = "COMPLETED"
-
-        return self.current_state
-
-    def get_status(self):
-        """Returns current mission telemetry state summary."""
-        return {
-            "agent_id": self.agent_id,
-            "state": self.current_state,
-            "milestones": self.milestones_reached
-        }
-      
+    def evaluate_mission_progress(self, metrics):
+        """
+        Evaluates real-time swarm metrics to dictate automated state switches.
+        """
+        if self.current_state == "EXPLORATION" and metrics.get("exploration_ratio", 0.0) >= 0.98:
+            self.transition_to("RETURN_TO_BASE")
+        elif self.current_state == "INIT" and metrics.get("system_ready", False):
+            self.transition_to("EXPLORATION")
