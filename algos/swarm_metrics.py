@@ -2,69 +2,60 @@ import numpy as np
 
 class SwarmMetrics:
     """
-    Evaluates key performance indicators (KPIs) for multi-agent swarm systems,
-    including exploration coverage, swarm dispersion, path efficiency, and fault resilience.
+    Computes performance metrics for swarm intelligence and exploration efficiency:
+    - Coverage ratio (percentage of environment explored)
+    - Dispersion / spread
+    - Mission completion time / energy usage efficiency
     """
-
+    
     @staticmethod
-    def compute_exploration_coverage(global_map, free_space_val=0, unexplored_val=-1):
+    def compute_coverage_ratio(global_map, unexplored_val=0):
         """
-        Computes the ratio of explored free/obstacle space over total known space.
+        Computes the ratio of explored space versus total map space.
         """
-        total_cells = global_map.size
-        if total_cells == 0:
+        if global_map is None or global_map.size == 0:
             return 0.0
         
-        explored_cells = np.sum(global_map != unexplored_val)
+        total_cells = global_map.size
+        unexplored_cells = np.sum(global_map == unexplored_val)
+        explored_cells = total_cells - unexplored_cells
+        
         return float(explored_cells) / float(total_cells)
 
     @staticmethod
     def compute_dispersion(agents):
         """
-        Computes the average distance of agents from their swarm centroid,
-        quantifying swarm spread and spatial coverage.
+        Computes the average distance between agents and their centroid (dispersion metric).
         """
-        if not agents:
+        if not agents or len(agents) <= 1:
             return 0.0
-
+        
         positions = np.array([agent.position for agent in agents], dtype=float)
         centroid = np.mean(positions, axis=0)
+        
         distances = np.linalg.norm(positions - centroid, axis=1)
         return float(np.mean(distances))
 
     @staticmethod
-    def compute_collision_risk(agents, safety_radius=1.0):
+    def compute_swarm_cohesion(agents, threshold=5.0):
         """
-        Counts the number of agent pairs currently violating the minimum safety separation radius.
+        Computes the percentage of agents within communication/cohesion range of the swarm.
         """
-        if len(agents) < 2:
-            return 0
-
+        if not agents or len(agents) <= 1:
+            return 1.0
+        
         positions = np.array([agent.position for agent in agents], dtype=float)
-        n = len(positions)
-        violations = 0
+        n = len(agents)
+        connected_pairs = 0
+        total_pairs = 0
 
         for i in range(n):
             for j in range(i + 1, n):
+                total_pairs += 1
                 dist = np.linalg.norm(positions[i] - positions[j])
-                if dist < safety_radius:
-                    violations += 1
+                if dist <= threshold:
+                    connected_pairs += 1
 
-        return violations
-
-    @staticmethod
-    def compute_mission_efficiency(path_lengths, optimal_lengths):
-        """
-        Computes path stretch ratio: actual path lengths divided by optimal theoretical paths.
-        """
-        if not path_lengths or not optimal_lengths or len(path_lengths) != len(optimal_lengths):
+        if total_pairs == 0:
             return 1.0
-
-        ratios = []
-        for actual, optimal in zip(path_lengths, optimal_lengths):
-            if optimal > 0:
-                ratios.append(actual / optimal)
-            else:
-                ratios.append(1.0)
-
-        return float(np.mean(ratios))
+        return float(connected_pairs) / float(total_pairs)
