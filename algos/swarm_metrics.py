@@ -2,53 +2,57 @@ import numpy as np
 
 class SwarmMetrics:
     """
-    Evaluates key performance indicators (KPIs) for multi-agent swarm systems,
-    including exploration coverage, swarm dispersion, and path efficiency.
+    Evaluates key performance indicators (KPIs) for autonomous multi-agent swarm systems,
+    including exploration coverage ratio, swarm cohesion, dispersion, and task completion efficiency.
     """
-    
+
     @staticmethod
-    def compute_exploration_coverage(occupancy_map, free_space_val=0, unexplored_val=-1):
+    def compute_exploration_coverage(global_map, free_space_val=0, unexplored_val=-1):
         """
-        Computes the ratio of explored free space to total known space.
+        Computes the ratio of explored free space versus total known/unexplored space.
         """
-        if occupancy_map is None or occupancy_map.size == 0:
+        if global_map is None or global_map.size == 0:
             return 0.0
-            
-        total_cells = np.sum(occupancy_map != unexplored_val)
+        
+        total_cells = global_map.size
+        unexplored_cells = np.sum(global_map == unexplored_val)
+        explored_cells = total_cells - unexplored_cells
+
         if total_cells == 0:
             return 0.0
-            
-        free_cells = np.sum(occupancy_map == free_space_val)
-        return float(free_cells / total_cells)
+
+        return float(explored_cells / total_cells)
+
+    @staticmethod
+    def compute_swarm_cohesion(agents):
+        """
+        Computes the average distance of each agent to the swarm's centroid.
+        """
+        if not agents or len(agents) <= 1:
+            return 0.0
+
+        positions = np.array([agent.position for agent in agents], dtype=float)
+        centroid = np.mean(positions, axis=0)
+        distances = np.linalg.norm(positions - centroid, axis=1)
+        
+        return float(np.mean(distances))
 
     @staticmethod
     def compute_dispersion(agents):
         """
-        Computes the average pairwise distance or spatial variance of the swarm.
+        Computes the maximum inter-agent distance (swarm diameter).
         """
-        if not agents or len(agents) < 2:
+        if not agents or len(agents) <= 1:
             return 0.0
-            
-        positions = np.array([agent.position for agent in agents])
-        centroid = np.mean(positions, axis=0)
-        
-        # Compute mean Euclidean distance from the swarm centroid
-        distances = np.linalg.norm(positions - centroid, axis=1)
-        return float(np.mean(distances))
 
-    @staticmethod
-    def compute_mission_efficiency(path_lengths, optimal_lengths):
-        """
-        Computes path efficiency ratio (optimal length / actual length).
-        """
-        if not path_lengths or not optimal_lengths or len(path_lengths) != len(optimal_lengths):
-            return 1.0
-            
-        ratios = []
-        for actual, optimal in zip(path_lengths, optimal_lengths):
-            if actual > 0:
-                ratios.append(min(1.0, float(optimal / actual)))
-            else:
-                ratios.append(1.0)
-                
-        return float(np.mean(ratios))
+        positions = np.array([agent.position for agent in agents], dtype=float)
+        max_dist = 0.0
+        n = len(positions)
+
+        for i in range(n):
+            for j in range(i + 1, n):
+                dist = np.linalg.norm(positions[i] - positions[j])
+                if dist > max_dist:
+                    max_dist = dist
+
+        return float(max_dist)
