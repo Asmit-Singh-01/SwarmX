@@ -1,30 +1,44 @@
 import numpy as np
-from config import UNEXPLORED, FREE_SPACE, OBSTACLE
+import matplotlib.pyplot as plt
+from config import FREE_SPACE, UNEXPLORED, OBSTACLE
 
-class TerminalRenderer:
+class SwarmRenderer:
+    """
+    Real-time visualization engine for SwarmXplorer environments, agents, paths, and frontiers.
+    """
     @staticmethod
-    def render(global_map, agents):
+    def render_state(grid, agents, frontiers=None):
         """
-        Renders a clean ASCII representation of the swarm environment.
+        Renders the grid map, active agents, and current exploration frontiers using matplotlib.
         """
-        height, width = global_map.shape
-        # Visual Canvas setup
-        canvas = np.full((height, width), '?', dtype=object)
+        fig, ax = plt.subplots(figsize=(8, 8))
+        
+        # Map grid to displayable format
+        # UNEXPLORED: 0.5, FREE_SPACE: 1.0, OBSTACLE: 0.0
+        display_grid = np.zeros_like(grid, dtype=float)
+        display_grid[grid == UNEXPLORED] = 0.5
+        display_grid[grid == FREE_SPACE] = 1.0
+        display_grid[grid == OBSTACLE] = 0.0
 
-        # Map Legends
-        canvas[global_map == FREE_SPACE] = '.'
-        canvas[global_map == OBSTACLE] = '#'
-        canvas[global_map == UNEXPLORED] = '?'
+        ax.imshow(display_grid, cmap='gray', origin='lower')
 
-        # Agent Overlay
-        for agent in agents:
-            x, y = agent.position
-            if 0 <= x < width and 0 <= y < height:
-                canvas[y, x] = f"A{agent.agent_id}"
+        if frontiers:
+            fx = [f[0] for f in frontiers]
+            fy = [f[1] for f in frontiers]
+            ax.scatter(fx, fy, c='cyan', s=10, label='Frontiers', marker='x')
 
-        print("\n" + "=" * (width * 2 + 3))
-        for row in canvas:
-            print(" ".join(f"{val:>2}" for val in row))
-        print("=" * (width * 2 + 3))
-        print(" Legend: '.' Free | '#' Obstacle | '?' Unexplored | 'A0/A1' Agents\n")
-      
+        if agents:
+            ax.scatter(
+                [a.position[0] for a in agents],
+                [a.position[1] for a in agents],
+                c='red',
+                s=30,
+                label='Agents',
+                marker='o'
+            )
+
+        ax.set_title("SwarmXplorer Real-Time Telemetry")
+        ax.legend(loc='upper right')
+        plt.draw()
+        plt.pause(0.001)
+        plt.close(fig)
