@@ -2,54 +2,53 @@ import numpy as np
 
 class SwarmMetrics:
     """
-    Computes performance metrics for swarm robotic exploration and coordination,
-    including coverage ratio, dispersion, path efficiency, and mission completion time.
+    Evaluates key performance indicators (KPIs) for multi-agent swarm systems,
+    including exploration coverage, swarm dispersion, and path efficiency.
     """
+    
     @staticmethod
-    def compute_coverage(global_map, free_space_val=0, explored_val=255):
+    def compute_exploration_coverage(occupancy_map, free_space_val=0, unexplored_val=-1):
         """
-        Computes the percentage of explored free space versus total known free space.
+        Computes the ratio of explored free space to total known space.
         """
-        if global_map is None or global_map.size == 0:
+        if occupancy_map is None or occupancy_map.size == 0:
             return 0.0
             
-        total_free = np.sum(global_map == free_space_val)
-        if total_free == 0:
-            return 100.0
+        total_cells = np.sum(occupancy_map != unexplored_val)
+        if total_cells == 0:
+            return 0.0
             
-        explored = np.sum(global_map == explored_val)
-        return float(explored / total_free) * 100.0
+        free_cells = np.sum(occupancy_map == free_space_val)
+        return float(free_cells / total_cells)
 
     @staticmethod
     def compute_dispersion(agents):
         """
-        Computes the average inter-agent distance and spatial spread.
+        Computes the average pairwise distance or spatial variance of the swarm.
         """
         if not agents or len(agents) < 2:
             return 0.0
             
         positions = np.array([agent.position for agent in agents])
-        n = len(positions)
-        total_dist = 0.0
-        count = 0
+        centroid = np.mean(positions, axis=0)
         
-        for i in range(n):
-            for j in range(i + 1, n):
-                total_dist += np.linalg.norm(positions[i] - positions[j])
-                count += 1
-                
-        return float(total_dist / count) if count > 0 else 0.0
+        # Compute mean Euclidean distance from the swarm centroid
+        distances = np.linalg.norm(positions - centroid, axis=1)
+        return float(np.mean(distances))
 
     @staticmethod
-    def compute_mission_stats(agents, mission_start_time, current_time):
+    def compute_mission_efficiency(path_lengths, optimal_lengths):
         """
-        Returns summary statistics for the ongoing swarm mission.
+        Computes path efficiency ratio (optimal length / actual length).
         """
-        elapsed_time = current_time - mission_start_time
-        active_count = sum(1 for a in agents if getattr(a, 'alive', True))
-        
-        return {
-            "elapsed_time": elapsed_time,
-            "active_agents": active_count,
-            "total_agents": len(agents)
-        }
+        if not path_lengths or not optimal_lengths or len(path_lengths) != len(optimal_lengths):
+            return 1.0
+            
+        ratios = []
+        for actual, optimal in zip(path_lengths, optimal_lengths):
+            if actual > 0:
+                ratios.append(min(1.0, float(optimal / actual)))
+            else:
+                ratios.append(1.0)
+                
+        return float(np.mean(ratios))
