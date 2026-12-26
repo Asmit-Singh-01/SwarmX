@@ -3,42 +3,41 @@ from config import OBSTACLE, FREE_SPACE, UNEXPLORED
 
 class VoxelGrid3D:
     """
-    3D Voxel Grid mapping for spatial swarm navigation, aerial elevation profiling, 
-    and volumetric obstacle avoidance.
+    3D Voxel Grid representation for volumetric mapping, spatial indexing,
+    and 3D obstacle avoidance in aerial/ground swarm operations.
     """
-    def __init__(self, width=50, height=50, depth=10, resolution=1.0):
-        self.width = width
-        self.height = height
-        self.depth = depth
-        self.resolution = resolution
-        # Initialize grid with UNEXPLORED state
-        self.grid = np.full((depth, height, width), UNEXPLORED, dtype=np.int8)
+    def __init__(self, bounds_min, bounds_max, resolution=0.5):
+        self.bounds_min = np.array(bounds_min, dtype=float)
+        self.bounds_max = np.array(bounds_max, dtype=float)
+        self.resolution = float(resolution)
+        
+        self.dims = np.ceil((self.bounds_max - self.bounds_min) / self.resolution).astype(int)
+        self.grid = np.full(self.dims, UNEXPLORED, dtype=np.int8)
 
     def world_to_voxel(self, pos):
-        """Converts continuous 3D world coordinates to discrete voxel indices."""
-        x = int(np.floor(pos[0] / self.resolution))
-        y = int(np.floor(pos[1] / self.resolution))
-        z = int(np.floor(pos[2] / self.resolution)) if len(pos) > 2 else 0
-        return (x, y, z)
+        """Convert 3D world coordinates to voxel grid indices."""
+        idx = np.floor((pos - self.bounds_min) / self.resolution).astype(int)
+        return tuple(idx)
 
-    def voxel_to_world(self, voxel):
-        """Converts discrete voxel indices to continuous 3D world coordinates."""
-        x = (voxel[0] + 0.5) * self.resolution
-        y = (voxel[1] + 0.5) * self.resolution
-        z = (voxel[2] + 0.5) * self.resolution if len(voxel) > 2 else 0.0
-        return np.array([x, y, z], dtype=float)
+    def voxel_to_world(self, idx):
+        """Convert voxel grid indices to world coordinates (voxel center)."""
+        return self.bounds_min + (np.array(idx, dtype=float) + 0.5) * self.resolution
 
-    def is_within_bounds(self, voxel):
-        x, y, z = voxel
-        return (0 <= x < self.width) and (0 <= y < self.height) and (0 <= z < self.depth)
+    def is_in_bounds(self, idx):
+        """Check if voxel indices are within grid bounds."""
+        return all(0 <= idx[i] < self.dims[i] for i in range(3))
 
-    def set_voxel(self, voxel, state):
-        """Sets the occupancy state of a specific voxel."""
-        if self.is_within_bounds(voxel):
-            self.grid[voxel[2], voxel[1], voxel[0]] = state
+    def set_voxel(self, pos, state):
+        """Set the state of a voxel corresponding to a world position."""
+        idx = self.world_to_voxel(pos)
+        if self.is_in_bounds(idx):
+            self.grid[idx] = state
+            return True
+        return False
 
-    def get_voxel(self, voxel):
-        """Retrieves the occupancy state of a specific voxel."""
-        if self.is_within_bounds(voxel):
-            return self.grid[voxel[2], voxel[1], voxel[0]]
+    def get_voxel(self, pos):
+        """Get the state of a voxel at a world position."""
+        idx = self.world_to_voxel(pos)
+        if self.is_in_bounds(idx):
+            return self.grid[idx]
         return None
