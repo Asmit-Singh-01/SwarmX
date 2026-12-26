@@ -15,49 +15,47 @@ class MAPFEngine:
         if constraints is None:
             constraints = set()
 
-        start_node = (start[0], start[1], 0)
-        goal_pos = tuple(goal)
-
-        def heuristic(pos):
-            return abs(pos[0] - goal_pos[0]) + abs(pos[1] - goal_pos[1])
-
-        # Priority queue: (f_score, g_score, current_pos_time, path)
+        start = tuple(start)
+        goal = tuple(goal)
+        
+        # Priority queue stores: (f_score, g_score, current_pos_time, path)
+        # where current_pos_time is (x, y, t)
         open_set = []
-        heapq.heappush(open_set, (heuristic(start), 0, start_node, [start_node]))
+        start_node = (start[0], start[1], 0)
+        heapq.heappush(open_set, (AStarPlanner.heuristic(start, goal), 0, start_node, [start_node]))
         
         g_scores = {start_node: 0}
+        height, width = local_map.shape if hasattr(local_map, 'shape') else (100, 100)
 
         while open_set:
-            f, g, current, path = heapq.heappop(open_set)
-            cx, cy, ct = current
+            f, current_g, current_node, path = heapq.heappop(open_set)
+            x, y, t = current_node
 
-            if (cx, cy) == goal_pos:
+            if (x, y) == goal:
                 return path
 
-            # Possible movements: 4-connected grid + wait action (staying in place)
-            neighbors = [
-                (cx + 1, cy, ct + 1),
-                (cx - 1, cy, ct + 1),
-                (cx, cy + 1, ct + 1),
-                (cx, cy - 1, ct + 1),
-                (cx, cy, ct + 1)  # Wait action
-            ]
+            # Possible moves: stay in place, up, down, left, right
+            moves = [(0, 0), (0, 1), (0, -1), (1, 0), (-1, 0)]
+            for dx, dy in moves:
+                nx, ny, nt = x + dx, y + dy, t + 1
+                
+                # Check bounds
+                if not (0 <= nx < width and 0 <= ny < height):
+                    continue
+                
+                next_node = (nx, ny, nt)
+                if next_node in constraints:
+                    continue
+                
+                # Vertex and edge collision constraints check can be passed via constraints set
+                # e.g., edge collision: (nx, ny, t) and (x, y, nt)
+                if (nx, ny, nt) in constraints or ((nx, ny, t), (x, y, nt)) in constraints:
+                    continue
 
-            for nx, ny, nt in neighbors:
-                if 0 <= nx < local_map.shape[1] and 0 <= ny < local_map.shape[0]:
-                    if local_map[ny, nx] == 2:  # Assuming 2 is obstacle
-                        if (nx, ny) != goal_pos: # Allow reaching goal even if near obstacle
-                            continue
+                new_g = current_g + 1
+                if next_node not in g_scores or new_g < g_scores[next_node]:
+                    g_scores[next_node] = new_g
+                    h = abs(nx - goal[0]) + abs(ny - goal[1])
+                    heapq.heappush(open_set, (new_g + h, new_g, next_node, path + [next_node]))
 
-                    next_state = (nx, ny, nt)
-                    if next_state in constraints:
-                        continue
-
-                    tentative_g = g + 1
-
-                    if next_state not in g_scores or tentative_g < g_scores[next_state]:
-                        g_scores[next_state] = tentative_g
-                        f_score = tentative_g + heuristic((nx, ny))
-                        heapq.heappush(open_set, (f_score, tentative_g, next_state, path + [next_state]))
-
-        return None # No conflict-free path found
+        return None
