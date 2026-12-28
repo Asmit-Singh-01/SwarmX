@@ -2,43 +2,46 @@ import numpy as np
 
 class SwarmMetrics:
     """
-    Evaluates key performance indicators (KPIs) for the swarm exploration mission,
-    including coverage percentage, path efficiency, collision counts, and mission completion time.
+    Computes performance metrics for swarm exploration and coordination,
+    including coverage percentage, path efficiency, and dispersion.
     """
     @staticmethod
-    def compute_coverage(global_map, free_space_val=0, unexplored_val=-1):
+    def calculate_coverage(global_map, free_space_val=0, unexplored_val=-1):
         """
-        Computes the ratio of explored free space versus total known/unexplored space.
+        Calculates the percentage of the known environment explored by the swarm.
         """
-        if global_map is None or global_map.size == 0:
-            return 0.0
-        
-        total_cells = np.sum(global_map != unexplored_val)
+        total_cells = global_map.size
         if total_cells == 0:
             return 0.0
-            
-        explored_free = np.sum(global_map == free_space_val)
-        return float(explored_free / total_cells)
+        
+        explored_cells = np.sum((global_map != unexplored_val))
+        return float(explored_cells) / float(total_cells) * 100.0
 
     @staticmethod
-    def compute_dispersion(agents):
+    def calculate_dispersion(agents):
         """
-        Computes the average distance between agents and the swarm centroid,
-        representing spatial distribution and dispersion.
+        Calculates the average distance between agents to measure swarm spread.
         """
-        if not agents:
+        if len(agents) < 2:
             return 0.0
-            
+
         positions = np.array([agent.position for agent in agents])
-        centroid = np.mean(positions, axis=0)
-        distances = np.linalg.norm(positions - centroid, axis=1)
-        return float(np.mean(distances))
+        n = len(positions)
+        total_dist = 0.0
+        count = 0
+
+        for i in range(n):
+            for j in range(i + 1, n):
+                total_dist += np.linalg.norm(positions[i] - positions[j])
+                count += 1
+
+        return float(total_dist / count) if count > 0 else 0.0
 
     @staticmethod
-    def compute_path_efficiency(actual_path_length, optimal_straight_line_distance):
+    def compute_path_efficiency(actual_path_length, optimal_path_length):
         """
-        Computes path stretch / efficiency ratio.
+        Computes the ratio of optimal to actual path length.
         """
-        if optimal_straight_line_distance <= 0:
+        if actual_path_length <= 0:
             return 1.0
-        return float(optimal_straight_line_distance / max(1e-5, actual_path_length))
+        return float(optimal_path_length) / float(actual_path_length)
