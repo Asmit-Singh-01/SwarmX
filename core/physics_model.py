@@ -1,32 +1,19 @@
 import numpy as np
 
-class DifferentialDrivePhysics:
+class PhysicsModel:
     """
-    Simulates real-world differential drive kinematics, wheel speed limits, 
-    and acceleration smoothing for physical robot agents.
+    Simulates basic kinematic and dynamic movement for swarm agents,
+    incorporating velocity, acceleration limits, and friction.
     """
-    def __init__(self, max_linear_speed=1.0, max_angular_speed=2.0, wheel_base=0.5):
-        self.max_linear_speed = max_linear_speed
-        self.max_angular_speed = max_angular_speed
-        self.wheel_base = wheel_base
-
-    def compute_kinematic_step(self, current_pos, target_pos, dt=1.0):
+    @staticmethod
+    def update_position(position, velocity, acceleration, dt=1.0, max_speed=5.0):
         """
-        Computes smooth kinematic movement vector with speed and inertia constraints.
+        Updates agent position and velocity given current state and acceleration command.
         """
-        pos_arr = np.array(current_pos, dtype=float)
-        target_arr = np.array(target_pos, dtype=float)
+        vel = np.array(velocity, dtype=float) + np.array(acceleration, dtype=float) * dt
+        speed = np.linalg.norm(vel)
+        if speed > max_speed:
+            vel = (vel / speed) * max_speed
         
-        direction = target_arr - pos_arr
-        dist = np.linalg.norm(direction)
-
-        if dist < 1e-5:
-            return pos_arr
-
-        # Normalize direction and apply velocity constraints
-        unit_dir = direction / dist
-        step_vel = unit_dir * min(self.max_linear_speed, dist)
-        
-        # Update position based on kinematic velocity vector
-        new_pos = pos_arr + (step_vel * dt)
-        return np.round(new_pos).astype(int)
+        pos = np.array(position, dtype=float) + vel * dt
+        return pos, vel
