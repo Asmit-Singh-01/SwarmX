@@ -2,27 +2,29 @@ import numpy as np
 
 class SwarmMetrics:
     """
-    Computes performance metrics for swarm exploration and coordination,
-    including coverage percentage, path efficiency, and dispersion.
+    Computes performance metrics for swarm intelligence and multi-robot systems,
+    including coverage ratio, dispersion, path efficiency, and mission completion time.
     """
     @staticmethod
-    def calculate_coverage(global_map, free_space_val=0, unexplored_val=-1):
+    def compute_coverage(global_map, free_space_val=0, explored_val=1):
         """
-        Calculates the percentage of the known environment explored by the swarm.
+        Calculates the percentage of explored free space relative to total free space.
         """
-        total_cells = global_map.size
-        if total_cells == 0:
+        free_mask = (global_map == free_space_val) | (global_map == explored_val)
+        total_free = np.sum(free_mask)
+        if total_free == 0:
             return 0.0
         
-        explored_cells = np.sum((global_map != unexplored_val))
-        return float(explored_cells) / float(total_cells) * 100.0
+        # Explored cells are those not equal to an unexplored sentinel, e.g., -1
+        explored = np.sum(global_map != -1) & np.sum(free_mask)
+        return float(explored) / float(total_free)
 
     @staticmethod
-    def calculate_dispersion(agents):
+    def compute_dispersion(agents):
         """
-        Calculates the average distance between agents to measure swarm spread.
+        Computes the average pairwise distance or spread of the swarm.
         """
-        if len(agents) < 2:
+        if not agents or len(agents) < 2:
             return 0.0
 
         positions = np.array([agent.position for agent in agents])
@@ -38,10 +40,10 @@ class SwarmMetrics:
         return float(total_dist / count) if count > 0 else 0.0
 
     @staticmethod
-    def compute_path_efficiency(actual_path_length, optimal_path_length):
+    def compute_task_efficiency(completed_tasks, total_time):
         """
-        Computes the ratio of optimal to actual path length.
+        Computes task completion throughput per unit time.
         """
-        if actual_path_length <= 0:
-            return 1.0
-        return float(optimal_path_length) / float(actual_path_length)
+        if total_time <= 0:
+            return 0.0
+        return float(completed_tasks) / float(total_time)
