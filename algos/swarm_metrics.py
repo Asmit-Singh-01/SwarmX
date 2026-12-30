@@ -2,30 +2,33 @@ import numpy as np
 
 class SwarmMetrics:
     """
-    Computes performance metrics for swarm exploration and coordination,
-    including coverage percentage, path efficiency, and dispersion.
+    Computes performance metrics for swarm intelligence exploration and coordination,
+    including coverage percentage, dispersion, and task execution efficiency.
     """
     @staticmethod
-    def calculate_coverage(global_map, free_space_val=0, unexplored_val=-1):
+    def compute_coverage(global_map, free_space_val=0, explored_val=1):
         """
-        Calculates the percentage of the known environment explored by the swarm.
+        Computes the percentage of explored free space versus total known free space.
         """
-        total_cells = global_map.size
-        if total_cells == 0:
+        if global_map is None or global_map.size == 0:
             return 0.0
-        
-        explored_cells = np.sum(global_map != unexplored_val)
-        return float(explored_cells) / float(total_cells) * 100.0
+            
+        total_free = np.sum(global_map == free_space_val)
+        if total_free == 0:
+            return 100.0
+            
+        explored = np.sum(global_map == explored_val)
+        return float(explored / total_free) * 100.0
 
     @staticmethod
-    def calculate_dispersion(agents):
+    def compute_dispersion(agents):
         """
-        Computes the spatial dispersion (variance of positions) of the swarm.
+        Computes the average distance of agents from the swarm centroid (spread/dispersion).
         """
-        if not agents or len(agents) < 2:
+        if not agents or len(agents) <= 1:
             return 0.0
             
         positions = np.array([agent.position for agent in agents])
-        mean_pos = np.mean(positions, axis=0)
-        variance = np.mean(np.sum((positions - mean_pos) ** 2, axis=1))
-        return float(variance)
+        centroid = np.mean(positions, axis=0)
+        distances = np.linalg.norm(positions - centroid, axis=1)
+        return float(np.mean(distances))
