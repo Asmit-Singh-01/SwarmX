@@ -18,27 +18,25 @@ class FlockingController:
             pos_b = other.position
             diff = pos_a - pos_b
             dist = np.linalg.norm(diff)
-
+            
             if dist < 1e-5:
                 continue
-
+                
             if dist < separation_dist:
+                # Separation: move away from crowded neighbors
                 separation_force += (diff / (dist ** 2))
-
+                
+            # Cohesion: aggregate towards local neighborhood center
             cohesion_force += pos_b
             neighbor_count += 1
 
         if neighbor_count > 0:
             cohesion_force /= neighbor_count
             cohesion_force = cohesion_force - pos_a
-            
-            # Normalize if non-zero
-            c_norm = np.linalg.norm(cohesion_force)
-            if c_norm > 1e-5:
-                cohesion_force = (cohesion_force / c_norm)
+            if np.linalg.norm(cohesion_force) > 0:
+                cohesion_force = cohesion_force / np.linalg.norm(cohesion_force)
 
-        s_norm = np.linalg.norm(separation_force)
-        if s_norm > 1e-5:
-            separation_force = (separation_force / s_norm)
+        if np.linalg.norm(separation_force) > 0:
+            separation_force = separation_force / np.linalg.norm(separation_force)
 
         return separation_force, cohesion_force
