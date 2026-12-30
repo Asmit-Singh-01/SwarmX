@@ -1,35 +1,46 @@
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 from config import GRID_WIDTH, GRID_HEIGHT, FREE_SPACE, OBSTACLE, UNEXPLORED
 
 class LiveVisualizer:
     """
-    Real-time visualization engine for SwarmXplorer, rendering environment grids,
-    swarm trajectories, agent states, and frontiers dynamically using matplotlib.
+    Real-time visualization engine for SwarmXplorer simulation environments,
+    displaying agent positions, exploration status, frontiers, and live metrics.
     """
-    def __init__(self, environment):
-        self.env = environment
-        plt.ion()
+    def __init__(self, width=GRID_WIDTH, height=GRID_HEIGHT):
+        self.width = width
+        self.height = height
         self.fig, self.ax = plt.subplots(figsize=(8, 8))
-        self.im = None
-        self.agent_scatter = None
+        plt.ion()
 
-    def update(self, agents):
+    def update_display(self, global_map, agents, frontiers=None):
         """
-        Updates the live plot with the current environment map and agent positions.
+        Renders the current state of the global occupancy grid and swarm agents.
         """
-        grid = self.env.grid
-        if self.im is None:
-            self.im = self.ax.imshow(grid, cmap='viridis', origin='lower')
-            self.ax.set_title("SwarmXplorer Decentralized Mission Control")
-            self.agent_scatter = self.ax.scatter([], [], c='red', s=40, label='Agents')
-            self.ax.legend(loc='upper right')
-        else:
-            self.im.set_data(grid)
+        self.ax.clear()
+        
+        # Display map
+        self.ax.imshow(global_map, cmap='gray_r', origin='lower', extent=[0, self.width, 0, self.height])
 
+        # Plot frontiers if present
+        if frontiers:
+            fx = [f[0] for f in frontiers]
+            fy = [f[1] for f in frontiers]
+            self.ax.scatter(fx, fy, c='blue', s=10, label='Frontiers', alpha=0.6)
+
+        # Plot agents
         if agents:
-            positions = np.array([agent.position for agent in agents])
-            self.agent_scatter.offsets = positions
+            ax_coords = [a.position[0] for a in agents]
+            ay_coords = [a.position[1] for a in agents]
+            self.ax.scatter(ax_coords, ay_coords, c='red', s=40, marker='o', label='Swarm Agents')
 
-        self.fig.canvas.draw_idle()
-        self.fig.canvas.flush_events()
+        self.ax.set_xlim(0, self.width)
+        self.ax.set_ylim(0, self.height)
+        self.ax.set_title("SwarmXplorer Live Telemetry")
+        self.ax.legend(loc='upper right')
+        plt.draw()
+        plt.pause(0.001)
+
+    def close(self):
+        plt.ioff()
+        plt.close(self.fig)
