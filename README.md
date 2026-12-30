@@ -41,7 +41,6 @@ Unlike graphics-heavy simulators that bottleneck algorithmic iteration, SwarmX e
 | **Subterranean Mining & Tunnels** | Deadlocks in single-lane shafts, dust-degraded LiDAR | Tracked Rovers (`UNDERGROUND`) + Mapping Drones (`AIR`) |
 
 ---
-
 ## 🏗️ System Architecture
 
 ```mermaid
@@ -78,6 +77,8 @@ flowchart TB
     FL --> BS
     BS --> RA
     RA --> TL
+```
+
 
 
 
