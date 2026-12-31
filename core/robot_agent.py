@@ -35,7 +35,9 @@ class RobotAgent:
         self.local_map = np.zeros(map_shape, dtype=int)
 
     def update_position(self, new_position):
-        self.position = np.array(new_position, dtype=float)
+        new_pos = np.array(new_position, dtype=float)
+        self.total_distance_traveled += float(np.linalg.norm(new_pos - self.position))
+        self.position = new_pos
 
     def set_velocity(self, velocity):
         self.velocity = np.array(velocity, dtype=float)
@@ -48,6 +50,38 @@ class RobotAgent:
         fault_state = getattr(BehaviorState, "FAULT_RECOVERY", None)
         blocked = {s for s in (failed_state, fault_state) if s is not None}
         return self.battery > 0.0 and self.state not in blocked
+
+    def step(self, env_grid=None, agents=None, assigned_target=None, step_size=1.0):
+        """Advances agent one simulation tick toward assigned_target."""
+        if not self.is_active():
+            return self.position
+
+        target = assigned_target if assigned_target is not None else self.current_goal
+        if target is None:
+            return self.position
+
+        target_arr = np.array(target[:2], dtype=float)
+        delta = target_arr - self.position
+        dist = float(np.linalg.norm(delta))
+
+        if dist > 0.0:
+            move_dist = min(dist, float(step_size))
+            direction = delta / dist
+            candidate = self.position + direction * move_dist
+
+            if env_grid is not None:
+                grid = np.asarray(env_grid)
+                h, w = grid.shape[:2]
+                gx = int(np.clip(round(candidate[0]), 0, w - 1))
+                gy = int(np.clip(round(candidate[1]), 0, h - 1))
+                if grid[gy, gx] != 0:
+                    candidate = self.position.copy()
+
+            self.set_velocity(candidate - self.position)
+            self.update_position(candidate)
+            self.consume_battery(0.1)
+
+        return self.position
 
     def to_dict(self):
         return {
