@@ -1,6 +1,7 @@
 import numpy as np
 from config import GRID_WIDTH, GRID_HEIGHT, UNEXPLORED, FREE_SPACE, OBSTACLE
 
+
 class Environment:
     def __init__(self):
         # Global Ground Truth Map
