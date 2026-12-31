@@ -1,5 +1,7 @@
 import time
 import logging
+import numpy as np
+
 
 class MeshNode:
     """
@@ -46,9 +48,20 @@ class MeshNode:
         Broadcasts a payload message to all known active peers in the swarm mesh.
         """
         transmitted_count = 0
+        dead_peers = set(self.check_dead_peers())
         for peer_id, address in self.peers.items():
-            if peer_id in self.check_dead_peers():
+            if peer_id in dead_peers:
                 continue
             # Simulated transmission to peer address
             transmitted_count += 1
         return transmitted_count
+
+    @staticmethod
+    def sync_maps(agent_a, agent_b):
+        """
+        Merges local occupancy maps between two mesh-connected agents.
+        """
+        merged = np.maximum(agent_a.local_map, agent_b.local_map)
+        agent_a.local_map = merged.copy()
+        agent_b.local_map = merged.copy()
+        return merged
