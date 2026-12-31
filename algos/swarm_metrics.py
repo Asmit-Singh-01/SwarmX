@@ -2,33 +2,46 @@ import numpy as np
 
 class SwarmMetrics:
     """
-    Computes performance metrics for swarm intelligence exploration and coordination,
-    including coverage percentage, dispersion, and task execution efficiency.
+    Evaluates key performance indicators (KPIs) for autonomous swarm exploration,
+    including coverage ratio, dispersion, path efficiency, and mission execution time.
     """
     @staticmethod
-    def compute_coverage(global_map, free_space_val=0, explored_val=1):
+    def compute_exploration_coverage(global_map, free_space_val=0, unexplored_val=-1):
         """
-        Computes the percentage of explored free space versus total known free space.
+        Computes the ratio of explored space relative to total known space.
         """
-        if global_map is None or global_map.size == 0:
+        grid = np.asarray(global_map)
+        if grid.size == 0:
             return 0.0
-            
-        total_free = np.sum(global_map == free_space_val)
-        if total_free == 0:
-            return 100.0
-            
-        explored = np.sum(global_map == explored_val)
-        return float(explored / total_free) * 100.0
+        
+        total_cells = grid.size
+        unexplored_cells = np.sum(grid == unexplored_val)
+        explored_cells = total_cells - unexplored_cells
+        
+        return float(explored_cells) / float(total_cells)
 
     @staticmethod
     def compute_dispersion(agents):
         """
-        Computes the average distance of agents from the swarm centroid (spread/dispersion).
+        Computes the average distance of agents from their centroid to measure
+        spatial distribution and formation spread.
         """
-        if not agents or len(agents) <= 1:
+        if not agents:
             return 0.0
-            
-        positions = np.array([agent.position for agent in agents])
+
+        positions = np.array([agent.position for agent in agents], dtype=float)
+        if len(positions) <= 1:
+            return 0.0
+
         centroid = np.mean(positions, axis=0)
         distances = np.linalg.norm(positions - centroid, axis=1)
         return float(np.mean(distances))
+
+    @staticmethod
+    def compute_path_efficiency(actual_path_length, optimal_path_length):
+        """
+        Computes ratio of optimal path length to actual traveled path length.
+        """
+        if actual_path_length <= 0:
+            return 0.0
+        return float(optimal_path_length) / float(actual_path_length)
