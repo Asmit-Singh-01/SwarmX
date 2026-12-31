@@ -1,21 +1,22 @@
 import heapq
 import numpy as np
-from config import OBSTACLE, GRID_WIDTH, GRID_HEIGHT
+from config import GRID_WIDTH, GRID_HEIGHT, OBSTACLE
+
 
 class AStarPlanner:
     @staticmethod
     def heuristic(a, b):
-        """Manhattan distance heuristic."""
-        return abs(a[0] - b[0]) + abs(a[1] - b[1])
+        return abs(int(a[0]) - int(b[0])) + abs(int(a[1]) - int(b[1]))
 
     @classmethod
     def plan_path(cls, grid, start, goal):
-        """
-        Computes optimal obstacle-free path from start to goal using A* algorithm.
-        """
-        start = tuple(start)
-        goal = tuple(goal)
-        
+        """Computes optimal obstacle-free path from start to goal using A*."""
+        grid = np.asarray(grid)
+        height, width = grid.shape[:2]
+
+        start = (int(round(start[0])), int(round(start[1])))
+        goal = (int(round(goal[0])), int(round(goal[1])))
+
         if start == goal:
             return [start]
 
@@ -39,18 +40,16 @@ class AStarPlanner:
                 return path[::-1]
 
             for dx, dy in neighbors:
-                neighbor = (current[0] + dx, current[1] + dy)
-                nx, ny = neighbor
-
-                if 0 <= nx < GRID_WIDTH and 0 <= ny < GRID_HEIGHT:
+                nx, ny = current[0] + dx, current[1] + dy
+                if 0 <= nx < width and 0 <= ny < height:
                     if grid[ny, nx] == OBSTACLE:
                         continue
-
+                    neighbor = (nx, ny)
                     tentative_g = g_score[current] + 1
-                    if neighbor not in g_score or tentative_g < g_score[neighbor]:
+                    if tentative_g < g_score.get(neighbor, float("inf")):
                         came_from[neighbor] = current
                         g_score[neighbor] = tentative_g
                         f_score[neighbor] = tentative_g + cls.heuristic(neighbor, goal)
                         heapq.heappush(open_set, (f_score[neighbor], neighbor))
 
-        return [start]  # Fallback if no path found
+        return None
