@@ -1,10 +1,9 @@
 <div align="center">
 
-# 🤖 SwarmX (SwarmXplorer)
+# 🤖 SwarmX
 
 **Decentralized, Heterogeneous Multi-Agent Robotics Framework for Extreme & GPS-Denied Environments**
 
-[![CI Pipeline](https://github.com/Asmit-Singh-01/SwarmX/actions/workflows/simulation.yml/badge.svg)](https://github.com/Asmit-Singh-01/SwarmX/actions)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![Rust](https://img.shields.io/badge/Rust-Mesh%20Networking-orange?logo=rust)](rust_mesh/src)
 [![C++17](https://img.shields.io/badge/C%2B%2B-Core%20Engine-00599C?logo=c%2B%2B)](cpp_core)
@@ -12,7 +11,7 @@
 [![Docker](https://img.shields.io/badge/docker-containerized-2496ED.svg?logo=docker&logoColor=white)](Dockerfile)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-[Overview](#-overview) • [Architecture](#-system-architecture) • [Core Modules](#-core-technical-modules) • [Quick Start](#-quick-start--installation) • [Business Model](#-open-core-business-model)
+[Overview](#-overview) • [Architecture](#-system-architecture) • [Modules](#-core-technical-modules) • [Usage](#-quick-start--usage) • [Config](#-configuration--telemetry) • [Roadmap](#-roadmap)
 
 </div>
 
@@ -20,27 +19,25 @@
 
 ## 🚀 Overview
 
-**SwarmX** is a lightweight, polyglot (Python, Rust, C++) simulation and control framework engineered from the ground up for **heterogeneous autonomous swarms** operating across **Air, Land, Underground, and Underwater** domains.
+**SwarmX** is a polyglot (Python, Rust, C++) simulation and control framework built for **heterogeneous autonomous swarms** operating across **Air, Land, Underground, and Underwater** domains without centralized servers or continuous GPS.
 
-Unlike graphics-heavy simulators that bottleneck algorithmic iteration, SwarmX eliminates unnecessary rendering overhead to focus purely on:
+- **Decentralized Task Allocation:** Capability-aware Contract Net Protocol (CNP) market auctions with zero single point of failure.
+- **Conflict-Free Space-Time Planning:** Conflict-Based Search (CBS) paired with Space-Time A* for narrow corridors and tunnels.
+- **Reactive Safety:** Real-time Velocity Obstacles (VO) + Reynolds' flocking for dynamic obstacles.
+- **State Estimation & 3D Maps:** Extended Kalman Filtering (EKF) over noisy sensors + 3D volumetric voxel occupancy grids.
+- **Edge & Hardware Bridges:** High-throughput `cpp_core`, peer-to-peer `rust_mesh/src`, and `ros2` HAL wrappers.
 
-- **Decentralized Task Allocation** via capability-aware market auctions (zero single point of failure).
-- **Conflict-Free Space-Time Path Planning** using Conflict-Based Search (CBS) paired with Space-Time A*.
-- **Real-Time Dynamic Collision Avoidance** through Velocity Obstacles (VO) and Reynolds' flocking.
-- **Probabilistic State Estimation** powered by Extended Kalman Filtering (EKF) under noisy sensor regimes.
-- **3D Volumetric Spatial Mapping** via voxel grids for multi-level subterranean and aerial environments.
-- **Hardware-Ready Architecture** with native C++ performance cores, Rust P2P mesh networking, and ROS 2 HAL bridges.
+### Operational Scenarios
 
-### Target Operational Scenarios
-
-| Environment | Challenges Addressed | Primary Swarm Composition |
+| Environment | Primary Hazards | Swarm Mix |
 | :--- | :--- | :--- |
-| **Planetary Caves (Lunar / Martian)** | GPS denial, severe RF latency, multi-level darkness | Aerial Scouts (`AIR`) + Subterranean Rovers (`UNDERGROUND`) |
-| **Deep-Sea Trenches** | Acoustic-only comms, high attenuation, 3D drift | Autonomous Underwater Vehicles (`UNDERWATER`) |
-| **Industrial Disaster Zones** | Dynamic debris, narrow corridors, zero central server | Ground Units (`LAND`) + Aerial Relays (`AIR`) |
-| **Subterranean Mining & Tunnels** | Deadlocks in single-lane shafts, dust-degraded LiDAR | Tracked Rovers (`UNDERGROUND`) + Mapping Drones (`AIR`) |
+| Planetary Caves (Lunar / Martian) | GPS denial, severe RF latency, darkness | `AIR` scouts + `UNDERGROUND` rovers |
+| Deep-Sea Trenches | Acoustic-only links, attenuation, 3D drift | `UNDERWATER` AUVs |
+| Disaster Zones | Rubble, zero central server, narrow paths | `LAND` units + `AIR` relays |
+| Subterranean Mines | Shaft deadlocks, dust-degraded LiDAR | `UNDERGROUND` rovers + `AIR` mappers |
 
 ---
+
 ## 🏗️ System Architecture
 
 ```mermaid
@@ -79,75 +76,89 @@ flowchart TB
     RA --> TL
 ```
 
+### Repository Layout
 
-
-
-
+```text
 SwarmX/
-├── .github/workflows/        # Automated CI/CD simulation pipelines
-├── algos/                    # Swarm intelligence (A*, CBS, VO, Flocking, CNP Auction)
-├── core/                     # Runtime, 3D Voxel Mapping, EKF, FSM & Live Visualizer
-├── cpp_core/                 # High-performance C++ core execution modules
-├── ros2/                     # ROS 2 hardware abstraction layer (HAL) wrappers
-├── rust_mesh/src/            # Decentralized Rust P2P mesh networking node
-├── sim/                      # Simulation environments & dashboard visualizers
-├── tests/                    # Automated pytest verification suite
-├── config.yaml               # Centralized system & simulation configuration
-├── config.py                 # Typed parameter parser
-├── main.py                   # System orchestrator & unified simulation loop
-├── Dockerfile                # Container image for cloud/edge deployment
-├── docker-compose.yml        # Multi-node swarm mesh orchestration stack
-└── requirements.txt          # Python runtime dependencies
+├── .github/workflows/        # CI simulation pipelines
+├── algos/                    # A*, CBS, VO, Flocking, Frontier, CNP Auction
+├── core/                     # EKF, 3D Voxel Grid, FSM, Telemetry, LiveVisualizer
+├── cpp_core/                 # Native C++ performance modules
+├── ros2/                     # ROS 2 hardware abstraction wrappers
+├── rust_mesh/src/            # Decentralized P2P mesh node
+├── sim/                      # Scenarios & dashboard visualizers
+├── tests/                    # Automated pytest suite
+├── config.yaml               # World, sensor, and swarm parameters
+├── config.py                 # Typed YAML loader
+├── main.py                   # Entry point & simulation loop
+├── Dockerfile                # Single-node container build
+├── docker-compose.yml        # Multi-node mesh stack
+└── requirements.txt          # Python dependencies
+```
 
+---
 
+## 🧠 Core Technical Modules
 
+- **Market Auction (`algos/market_auction.py`):** Filters agents by domain (`AIR`, `LAND`, `UNDERGROUND`, `UNDERWATER`) and runs peer-to-peer re-bidding on failures.
+- **Space-Time MAPF (`algos/mapf_cbs.py`):** Resolves vertex and swap conflicts over $(x, y, t)$ using CBS + Space-Time A*.
+- **Dynamic Avoidance (`algos/velocity_obstacles.py`):** Projects velocity cones for moving obstacles and picks the closest safe vector.
+- **Frontier & Flocking (`algos/frontier_detector.py`, `algos/flocking.py`):** Extracts unexplored voxels and balances separation, alignment, and cohesion.
+- **Sensor Fusion & Mapping (`core/sensor_fusion.py`, `core/voxel_grid_3d.py`):** Fuses noisy odometry/LiDAR via EKF and tracks multi-level 3D occupancy.
+- **Audit Telemetry (`core/telemetry_logger.py`, `core/LiveVisualizer`):** Streams JSON blackbox snapshots for replay and metric inspection.
 
+---
 
+## 🛠️ Quick Start & Usage
 
+### 1. Local Environment
 
-
-🧠 Core Technical Modules:
-
-​1. Heterogeneous Capability Matching (algos/market_auction.py)
-​Implements an enhanced Contract Net Protocol (CNP) decentralized auction to allocate tasks without a central dispatcher.
-​Domain Filtering: Tasks declare a required domain (AIR, LAND, UNDERGROUND, UNDERWATER). Ineligible units drop out automatically.
-​Fault Tolerance: Peer-to-peer bidding ensures losing an agent simply triggers re-bidding without halting the swarm.
-
-​2. Space-Time Multi-Agent Path Finding (algos/mapf_cbs.py)
-​Couples Conflict-Based Search (CBS) with Space-Time A* over (x, y, t) coordinates.
-​Detects vertex conflicts (same cell at time t) and edge/swap conflicts, branching into constraints until a deadlock-free joint trajectory emerges.
-
-​3. Dynamic Collision Avoidance (algos/velocity_obstacles.py)
-​Real-time Velocity Obstacles (VO) compute forbidden velocity cones against moving obstacles and neighboring agents, selecting the nearest safe velocity vector instantaneously.
-
-​4. Sensor Fusion & 3D Mapping (core/sensor_fusion.py & core/voxel_grid_3d.py)
-​Extended Kalman Filter (EKF): Fuses noisy wheel odometry and LiDAR readings to minimize localization drift in GPS-denied zones.
-​3D Volumetric Voxel Grid: Maps multi-level caverns, overhangs, and vertical shafts accurately.
-
-
-​🛠️ Quick Start & Installation:
-​1. Local Setup:
-
+```bash
 git clone https://github.com/Asmit-Singh-01/SwarmX.git
 cd SwarmX
 python -m venv .venv
-source .venv/bin/activate        # On Windows: .venv\Scripts\activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+```
 
-2. Run Simulation:
-python main.py
+### 2. Run Simulation & Tests
 
-3. Run Automated Tests:
-pytest -v
+```bash
+python main.py                   # Default run from config.yaml
+pytest -v                        # Unit & integration checks
+```
 
-4. Multi-Node Docker Deployment:
+### 3. Multi-Node Docker Stack
+
+```bash
 docker-compose up --build
+docker-compose logs -f
+docker-compose down
+```
 
+### 4. Native / ROS 2 Workspaces
 
+- **C++ core:** Build modules inside `cpp_core/` for low-latency kernels.
+- **Mesh node:** Run peer discovery/sync from `rust_mesh/src/`.
+- **ROS 2 bridge:** Wrap agent state topics via `ros2/` when targeting hardware.
 
+---
 
-📄 License
-​Distributed under the MIT License. See LICENSE for more information.
-​<div align="center">
-<b>Built for autonomous resilience where GPS and central control fail.</b>
-</div>
+## ⚙️ Configuration & Telemetry
+
+Tune `config.yaml` for grid/voxel bounds, agent counts, domain tags, EKF covariances, VO safety radii, and CBS horizons. Outputs include step indices, global coverage percentage, per-agent domain/state, 3D coordinates, and trajectory lengths.
+
+---
+
+## 🗺️ Roadmap
+
+- [ ] Fix and stabilize `.github/workflows/simulation.yml` CI checks
+- [ ] Add CBS scaling benchmarks across agent densities
+- [ ] Model intermittent RF/acoustic packet loss and latency spikes
+- [ ] Ship automated blackbox replay & diff reports
+
+---
+
+## 📄 License
+
+MIT License — see `LICENSE`.
