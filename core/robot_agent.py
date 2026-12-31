@@ -39,9 +39,12 @@ class RobotAgent:
 
     def is_active(self):
         """
-        Determines whether the agent has operational battery and is not failed.
+        Determines whether the agent has operational battery and is not in fault recovery.
         """
-        return self.battery > 0.0 and self.state != BehaviorState.FAILED
+        failed_state = getattr(BehaviorState, "FAILED", None)
+        fault_state = getattr(BehaviorState, "FAULT_RECOVERY", None)
+        blocked = {s for s in (failed_state, fault_state) if s is not None}
+        return self.battery > 0.0 and self.state not in blocked
 
     def to_dict(self):
         """
