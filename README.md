@@ -154,13 +154,13 @@ Tune `config.yaml` for grid/voxel bounds, agent counts, domain tags, EKF covaria
 
 ## Benchmarks
 
-Baseline figures reflect the latest CI run (`main`, `max_steps=15`, headless mode); update values after running longer multi-agent logs:
+Baseline measurements from automated CI (`main`, headless `pytest` + `main.py`). Fill numeric timing and coverage cells directly from saved `logs/*.json` outputs rather than estimating:
 
-| Agent Count | Scenario / Grid | Avg Step Time | Coverage % | Status |
-| --- | --- | --- | --- | --- |
-| 3 (AIR, LAND, UNDERGROUND) | Default arena (`15` steps, CI) | Pending log timing | Pending log coverage | Verified in CI |
-| 6 | Multi-domain stress run | TBD | TBD | Planned |
-| 12 | Dense obstacle / CBS run | TBD | TBD | Planned |
+| Agents | Domain Focus | Steps | Avg Step Time | Coverage % | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 3 | LAND + AIR (CI baseline) | 15 | See CI log | See CI log | Verified passing |
+| 6 | LAND + AIR (stress) | — | Pending log run | Pending log run | Next validation target |
+| 12 | Dense obstacle CBS | — | Pending log run | Pending log run | Next validation target |
 
 
 
