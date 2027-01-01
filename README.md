@@ -29,14 +29,16 @@ SwarmX is a multi-agent simulation framework focused on GPS-denied indoor and di
 - **State Estimation & 3D Maps:** Extended Kalman Filtering (EKF) over noisy sensors + 3D volumetric voxel occupancy grids.
 - **Edge & Hardware Bridges:** High-throughput `cpp_core`, peer-to-peer `rust_mesh/src`, and `ros2` HAL wrappers.
 
-### Operational Scenarios
+## Operational Scenarios
 
-| Environment | Primary Hazards | Swarm Mix |
-| :--- | :--- | :--- |
-| Planetary Caves (Lunar / Martian) | GPS denial, severe RF latency, darkness | `AIR` scouts + `UNDERGROUND` rovers |
-| Deep-Sea Trenches | Acoustic-only links, attenuation, 3D drift | `UNDERWATER` AUVs |
-| Disaster Zones | Rubble, zero central server, narrow paths | `LAND` units + `AIR` relays |
-| Subterranean Mines | Shaft deadlocks, dust-degraded LiDAR | `UNDERGROUND` rovers + `AIR` mappers |
+Primary validated focus: **GPS-denied indoor & disaster-zone mapping (`LAND` + `AIR`)**. Other domains are experimental/future work.
+
+| Scenario | Status | Primary Hazards | Swarm Mix |
+| --- | --- | --- | --- |
+| Disaster Zones (Indoor / Rubble) | Primary focus | Rubble, zero central server, narrow paths | `LAND` units + `AIR` relays |
+| Subterranean Mines | Experimental | Shaft deadlocks, dust-degraded LiDAR | `LAND` rovers + `AIR` mappers |
+| Planetary Caves (Lunar / Martian) | Future / Planned | GPS denial, RF latency, darkness | `AIR` scouts + `LAND` rovers |
+| Deep-Sea Trenches | Future / Planned | Acoustic links, attenuation, drift | `UNDERWATER` AUVs (planned) |
 
 ---
 
