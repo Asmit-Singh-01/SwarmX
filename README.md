@@ -20,7 +20,8 @@
 
 ## 🚀 Overview
 
-**SwarmX** is a polyglot (Python, Rust, C++) simulation and control framework built for **heterogeneous autonomous swarms** operating across **Air, Land, Underground, and Underwater** domains without centralized servers or continuous GPS.
+SwarmX is a multi-agent simulation framework focused on GPS-denied indoor and disaster-zone mapping using **LAND** and **AIR** scout agents, with A* pathfinding, market auctions, and ROS 2 telemetry. Experimental modules (underground/underwater domains and native C++/Rust bridges) are kept outside the primary validated path.
+
 
 - **Decentralized Task Allocation:** Capability-aware Contract Net Protocol (CNP) market auctions with zero single point of failure.
 - **Conflict-Free Space-Time Planning:** Conflict-Based Search (CBS) paired with Space-Time A* for narrow corridors and tunnels.
