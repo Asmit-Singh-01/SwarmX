@@ -164,7 +164,6 @@ Baseline figures reflect the latest CI run (`main`, `max_steps=15`, headless mod
 
 ## 🗺️ Roadmap
 
-- [ ] Fix and stabilize `.github/workflows/simulation.yml` CI checks
 - [ ] Add CBS scaling benchmarks across agent densities
 - [ ] Model intermittent RF/acoustic packet loss and latency spikes
 - [ ] Ship automated blackbox replay & diff reports
