@@ -150,6 +150,18 @@ Tune `config.yaml` for grid/voxel bounds, agent counts, domain tags, EKF covaria
 
 ---
 
+## Benchmarks
+
+Baseline figures reflect the latest CI run (`main`, `max_steps=15`, headless mode); update values after running longer multi-agent logs:
+
+| Agent Count | Scenario / Grid | Avg Step Time | Coverage % | Status |
+| --- | --- | --- | --- | --- |
+| 3 (AIR, LAND, UNDERGROUND) | Default arena (`15` steps, CI) | Pending log timing | Pending log coverage | Verified in CI |
+| 6 | Multi-domain stress run | TBD | TBD | Planned |
+| 12 | Dense obstacle / CBS run | TBD | TBD | Planned |
+
+
+
 ## 🗺️ Roadmap
 
 - [ ] Fix and stabilize `.github/workflows/simulation.yml` CI checks
