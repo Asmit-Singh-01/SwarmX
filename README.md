@@ -9,6 +9,7 @@
 [![C++17](https://img.shields.io/badge/C%2B%2B-Core%20Engine-00599C?logo=c%2B%2B)](cpp_core)
 [![ROS 2](https://img.shields.io/badge/ROS%202-Compatible-22314E?logo=ros)](ros2)
 [![Docker](https://img.shields.io/badge/docker-containerized-2496ED.svg?logo=docker&logoColor=white)](Dockerfile)
+[![CI](https://github.com/Asmit-Singh-01/SwarmX/actions/workflows/simulation.yml/badge.svg)](https://github.com/Asmit-Singh-01/SwarmX)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 [Overview](#-overview) • [Architecture](#-system-architecture) • [Modules](#-core-technical-modules) • [Usage](#-quick-start--usage) • [Config](#-configuration--telemetry) • [Roadmap](#-roadmap)
