@@ -16,6 +16,9 @@
 
 </div>
 
+![SwarmX Demo](assets/demo.gif)
+
+
 ---
 
 ## 🚀 Overview
