@@ -65,13 +65,14 @@ def main():
     h, w = env_grid.shape
 
     starts = [
-        (2, 2, "AIR"),
-        (2, h - 3, "LAND"),
-        (w - 3, 2, "LAND"),
-        (w - 3, h - 3, "AIR"),
-        (w // 2, 2, "LAND"),
-        (w // 2, h - 3, "AIR"),
-    ]
+    (2, 2, "SCOUT"),
+    (2, h - 3, "MAPPER"),
+    (w - 3, 2, "MAPPER"),
+    (w - 3, h - 3, "SCOUT"),
+    (w // 2, 2, "RELAY"),
+    (w // 2, h - 3, "SCOUT"),
+]
+
     agents = [
         RobotAgent(agent_id=i, start_x=sx, start_y=sy, capability=cap, map_shape=(h, w))
         for i, (sx, sy, cap) in enumerate(starts)
